@@ -25,6 +25,7 @@ import { ConfirmService } from '../../../../core/services/confirm.service';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { ANNOUNCEMENTS_DICTIONARY } from '../../announcements.dictionary';
+import { AnnouncementDetailDrawerComponent } from '../../components/announcement-detail-drawer/announcement-detail-drawer.component';
 import { AnnouncementsApiService } from '../../services/announcements-api.service';
 
 type StatusFilter = '' | AnnouncementStatus;
@@ -46,6 +47,7 @@ const MAX_ROLE_CHIPS = 3;
     Paginator,
     Skeleton,
     Tooltip,
+    AnnouncementDetailDrawerComponent,
     PageHeaderComponent,
     EmptyStateComponent,
     TranslatePipe,
@@ -170,6 +172,24 @@ export class AnnouncementsManageComponent {
 
   // ---- actions
 
+  /** Row opened in the detail drawer (looked up from the live rows so a reload refreshes it). */
+  readonly detailId = signal<string | null>(null);
+  readonly detailOpen = signal(false);
+  readonly detailRow = computed(() => this.rows().find((r) => r._id === this.detailId()) ?? null);
+
+  view(row: ManagedAnnouncement): void {
+    this.detailId.set(row._id);
+    this.detailOpen.set(true);
+  }
+
+  editById(id: string): void {
+    void this.router.navigate(['/announcements', id, 'edit']);
+  }
+
+  reportById(id: string): void {
+    void this.router.navigate(['/announcements', id, 'report']);
+  }
+
   goNew(): void {
     void this.router.navigate(['/announcements/new']);
   }
@@ -184,6 +204,7 @@ export class AnnouncementsManageComponent {
 
   openMenu(event: Event, row: ManagedAnnouncement, menu: Menu): void {
     this.menuItems.set([
+      { label: this.i18n.t('announcements.view'), icon: 'pi pi-eye', command: () => this.view(row) },
       { label: this.i18n.t('announcements.report'), icon: 'pi pi-chart-bar', command: () => this.report(row) },
       { label: this.i18n.t('announcements.edit'), icon: 'pi pi-pencil', command: () => this.edit(row) },
       { separator: true },

@@ -58,6 +58,9 @@ export const GUESTS_DICTIONARY: Record<string, DictionaryEntry> = {
   // Add / edit form
   'guests.form.detailsTitle': { en: 'Guest details', ur: 'مہمان کی تفصیلات' },
   'guests.form.detailsHint': { en: 'Name and CNIC are required — the CNIC lets you recognise a returning guest.', ur: 'نام اور شناختی کارڈ ضروری ہیں — شناختی کارڈ سے واپس آنے والے مہمان کی پہچان ہوتی ہے۔' },
+  'guests.form.fatherName': { en: "Son of / Father's name", ur: 'ولدیت / والد کا نام' },
+  'guests.form.fatherNamePlaceholder': { en: 'Optional', ur: 'اختیاری' },
+  'guests.form.cityPlaceholder': { en: 'Optional', ur: 'اختیاری' },
   'guests.form.namePlaceholder': { en: 'e.g. Ali Khan', ur: 'مثلاً علی خان' },
   'guests.form.cnicHint': { en: 'Used to find this guest again at check-in.', ur: 'چیک اِن پر اس مہمان کو دوبارہ ڈھونڈنے کے لیے۔' },
   'guests.form.contactTitle': { en: 'Contact', ur: 'رابطہ' },

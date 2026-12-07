@@ -10,7 +10,8 @@ import {
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { type Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import type { PaginatedListPayload } from '../../../../core/models/api.types';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -58,13 +59,10 @@ import { BookingsApiService } from '../../services/bookings-api.service';
 import { BOOKINGS_DICTIONARY } from '../../bookings.dictionary';
 
 /**
- * 'available' — bookable by anyone.
- * 'capacity-warning' — the unit's own status/dates are fine, it's just short on
- *   capacity for the requested party; flagged so staff notice, but still selectable
- *   (extra bed, kids sharing…), unlike a real occupied/maintenance room which nobody can select.
- * 'blocked' — status isn't available or there's a real date conflict; never selectable.
+ * 'available' — status is available and no date conflict; selectable. Capacity is never checked.
+ * 'blocked' — status isn't available or there's a real date conflict; shown disabled with a reason.
  */
-type UnitBlockLevel = 'available' | 'capacity-warning' | 'blocked';
+type UnitBlockLevel = 'available' | 'blocked';
 
 interface WizardUnit {
   id: string;
@@ -88,7 +86,7 @@ interface WizardUnit {
   amenityIds: string[];
 }
 
-/** Only a real status/date conflict blocks a unit — a capacity-short one is still bookable. */
+/** Only status/date conflicts block a unit; capacity is never checked. */
 function isBookable(u: WizardUnit): boolean {
   return u.level !== 'blocked';
 }
@@ -111,6 +109,20 @@ const UNAVAILABLE_REASON_KEYS: Record<string, string> = {
   cleaning: 'bookings.reason.cleaning',
   maintenance: 'bookings.reason.maintenance',
 };
+
+/** The API caps a page at 100 rows, so fetch page 1 and then every remaining page — otherwise
+ *  any branch with more than 100 rooms silently loses the rest. */
+function fetchAllPages<T>(fetchPage: (page: number) => Observable<PaginatedListPayload<T>>): Observable<T[]> {
+  return fetchPage(1).pipe(
+    switchMap((first) => {
+      const pages = first.pagination?.totalPages ?? 1;
+      if (pages <= 1) return of(first.items);
+      return forkJoin(Array.from({ length: pages - 1 }, (_, i) => fetchPage(i + 2))).pipe(
+        map((rest) => [...first.items, ...rest.flatMap((r) => r.items)]),
+      );
+    }),
+  );
+}
 
 function addDays(date: Date, days: number): Date {
   const d = new Date(date);
@@ -353,13 +365,11 @@ export class BookingWizardComponent implements OnDestroy {
   readonly filterBuildingId = signal<string | undefined>(undefined);
   /** undefined = every floor of the chosen building. */
   readonly filterFloorId = signal<string | undefined>(undefined);
-  readonly filterAvailableOnly = signal(true);
-  readonly filterFitsParty = signal(false);
+  /** Off by default: every room is listed, unavailable ones disabled with a reason. */
+  readonly filterAvailableOnly = signal(false);
   readonly filterTypeId = signal<string | undefined>(undefined);
   readonly filterAmenityIds = signal<string[]>([]);
   readonly filterSearch = signal('');
-  /** Once the user picks a floor themselves we stop auto-picking one for them. */
-  private floorTouched = false;
 
   /** A single building is chosen for you; with several, the user must pick one first. */
   readonly effectiveBuildingId = computed(
@@ -375,33 +385,24 @@ export class BookingWizardComponent implements OnDestroy {
       !!this.filterSearch().trim() ||
       !!this.filterTypeId() ||
       this.filterAmenityIds().length > 0 ||
-      this.filterFitsParty() ||
-      !this.filterAvailableOnly(),
+      this.filterAvailableOnly(),
   );
 
   /** Every room/hall the search returned, mapped for display. A unit with a real status/date
-   * conflict is always 'blocked'; one that's genuinely free but just short on capacity is only a
-   * 'capacity-warning' — a policy call, not a physical one — so it stays selectable for anyone,
-   * just flagged. */
+   * conflict is 'blocked' (shown disabled with the reason); everything else is selectable.
+   * Capacity is deliberately not checked. */
   readonly allUnits = computed<WizardUnit[]>(() => {
     if (this.bookingType() === 'room') {
-      const needed = this.adults() + this.children();
       return this.roomResults().map((r) => {
-        const statusBlocked = r.availableForRange === false;
-        const capacityShort = r.capacity.total < needed;
-        let level: UnitBlockLevel;
-        let message: string | undefined;
-        if (statusBlocked) {
-          level = 'blocked';
-          message = this.i18n.t(
-            r.unavailableReason ? UNAVAILABLE_REASON_KEYS[r.unavailableReason] ?? 'bookings.reason.unavailable' : 'bookings.reason.unavailable',
-          );
-        } else if (capacityShort) {
-          level = 'capacity-warning';
-          message = this.i18n.t('bookings.fitsUpTo', { total: r.capacity.total, needed });
-        } else {
-          level = 'available';
-        }
+        const blocked = r.status !== 'available' || r.availableForRange === false;
+        const level: UnitBlockLevel = blocked ? 'blocked' : 'available';
+        const message = blocked
+          ? this.i18n.t(
+              UNAVAILABLE_REASON_KEYS[r.unavailableReason ?? ''] ??
+                UNAVAILABLE_REASON_KEYS[r.status] ??
+                'bookings.reason.unavailable',
+            )
+          : undefined;
         return {
           id: r._id,
           code: r.code,
@@ -431,23 +432,11 @@ export class BookingWizardComponent implements OnDestroy {
       // A gents party only sees gents (or mixed) halls, and likewise for ladies.
       .filter((h) => !h.audience || h.audience === 'mixed' || h.audience === audience)
       .map((h) => {
-        const statusBlocked = h.status !== 'available';
-        const capacityShort = remaining(h) < this.partySize();
-        let level: UnitBlockLevel;
-        let message: string | undefined;
-        if (statusBlocked) {
-          level = 'blocked';
-          message = this.i18n.t(UNAVAILABLE_REASON_KEYS[h.status] ?? 'bookings.reason.unavailable');
-        } else if (capacityShort) {
-          level = 'capacity-warning';
-          message = this.i18n.t('bookings.spotsLeftRequested', {
-            remaining: remaining(h),
-            max: h.maxCapacity,
-            needed: this.partySize(),
-          });
-        } else {
-          level = 'available';
-        }
+        const blocked = h.status !== 'available';
+        const level: UnitBlockLevel = blocked ? 'blocked' : 'available';
+        const message = blocked
+          ? this.i18n.t(UNAVAILABLE_REASON_KEYS[h.status] ?? 'bookings.reason.unavailable')
+          : undefined;
         return {
           id: h._id,
           code: h.code,
@@ -479,11 +468,9 @@ export class BookingWizardComponent implements OnDestroy {
     const q = this.filterSearch().trim().toLowerCase();
     const type = this.filterTypeId();
     const amenities = this.filterAmenityIds();
-    const fits = this.filterFitsParty();
     return this.allUnits().filter(
       (u) =>
         (!building || u.buildingId === building) &&
-        (!fits || u.level === 'available') &&
         (!type || u.roomTypeId === type) &&
         amenities.every((id) => u.amenityIds.includes(id)) &&
         (!q || u.code.toLowerCase().includes(q)),
@@ -534,7 +521,7 @@ export class BookingWizardComponent implements OnDestroy {
     if (this.needsBuilding()) return [];
     let list = this.shownBase();
     if (this.filterAvailableOnly()) list = list.filter(isBookable);
-    const rank = (u: WizardUnit) => (u.level === 'available' ? 0 : u.level === 'capacity-warning' ? 1 : 2);
+    const rank = (u: WizardUnit) => (u.level === 'available' ? 0 : 1);
     return [...list].sort((a, b) => rank(a) - rank(b) || a.code.localeCompare(b.code, undefined, { numeric: true }));
   });
 
@@ -557,9 +544,8 @@ export class BookingWizardComponent implements OnDestroy {
 
   readonly availableCount = computed(() => this.shownBase().filter((u) => u.level === 'available').length);
 
-  /** Only a real status/date conflict blocks a unit — a capacity-short one is still bookable. */
   isSelectable(unit: WizardUnit): boolean {
-    return unit.level !== 'blocked';
+    return isBookable(unit);
   }
 
   // Step 3 — confirmation
@@ -637,7 +623,6 @@ export class BookingWizardComponent implements OnDestroy {
     this.roomTypes.set([]);
     this.filterBuildingId.set(undefined);
     this.filterFloorId.set(undefined);
-    this.floorTouched = false;
     this.clearUnitFilters();
     this.selectedUnitId.set(undefined);
     this.serviceIds.set([]);
@@ -691,24 +676,14 @@ export class BookingWizardComponent implements OnDestroy {
     });
   }
 
-  /** Picking (or changing) the building resets the floor, then opens the first floor that has space. */
+  /** Picking (or changing) the building resets the floor so every floor of it is listed. */
   onFilterBuildingChange(buildingId: string | null | undefined): void {
     this.filterBuildingId.set(buildingId ?? undefined);
     this.filterFloorId.set(undefined);
-    this.floorTouched = false;
-    this.applyDefaultFloor();
   }
 
   onFilterFloorChange(floorId: string | null | undefined): void {
-    this.floorTouched = true;
     this.filterFloorId.set(floorId ?? undefined);
-  }
-
-  /** Opens the first floor with room for this stay, so the user sees one floor — not the whole branch. */
-  private applyDefaultFloor(): void {
-    if (this.floorTouched || this.filterFloorId() || this.searching() || !this.effectiveBuildingId()) return;
-    const first = this.floorChips().find((c) => c.free > 0);
-    if (first) this.filterFloorId.set(first.id);
   }
 
   /** Resets the refinements (not the building / floor, which have their own pickers). */
@@ -716,8 +691,7 @@ export class BookingWizardComponent implements OnDestroy {
     this.filterSearch.set('');
     this.filterTypeId.set(undefined);
     this.filterAmenityIds.set([]);
-    this.filterFitsParty.set(false);
-    this.filterAvailableOnly.set(true);
+    this.filterAvailableOnly.set(false);
   }
 
   clearSelectedUnit(): void {
@@ -819,20 +793,18 @@ export class BookingWizardComponent implements OnDestroy {
     // dates; the building/floor selects on that step then narrow the view client-side.
     const range = { checkInDate: checkInDate.toISOString(), expectedCheckOut: checkOutDate.toISOString() };
     if (this.bookingType() === 'room') {
-      this.roomsApi.list({ branchId, ...range }).subscribe({
-        next: ({ items }) => {
+      fetchAllPages((page) => this.roomsApi.list({ branchId, ...range }, page)).subscribe({
+        next: (items) => {
           this.roomResults.set(items);
           this.searching.set(false);
-          this.applyDefaultFloor();
         },
         error: () => this.searching.set(false),
       });
     } else {
-      this.hallsApi.list({ branchId, ...range }).subscribe({
-        next: ({ items }) => {
+      fetchAllPages((page) => this.hallsApi.list({ branchId, ...range }, page)).subscribe({
+        next: (items) => {
           this.hallResults.set(items);
           this.searching.set(false);
-          this.applyDefaultFloor();
         },
         error: () => this.searching.set(false),
       });
@@ -842,13 +814,6 @@ export class BookingWizardComponent implements OnDestroy {
   selectUnit(unit: WizardUnit): void {
     if (!this.isSelectable(unit)) return;
     this.selectedUnitId.set(unit.id);
-    if (unit.level === 'capacity-warning') {
-      this.messages.add({
-        severity: 'warn',
-        summary: this.i18n.t('bookings.toast.capacityOverride'),
-        detail: this.i18n.t('bookings.toast.capacityOverrideDetail', { code: unit.code, message: unit.message ?? '' }),
-      });
-    }
   }
 
   private buildLine() {

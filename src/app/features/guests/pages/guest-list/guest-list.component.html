@@ -142,6 +142,8 @@
       <div><dt><i class="pi pi-id-card"></i> {{ 'common.cnic' | translate }}</dt><dd class="gl-mono">{{ g.cnic || '—' }}</dd></div>
       <div><dt><i class="pi pi-map-marker"></i> {{ 'common.address' | translate }}</dt><dd>{{ g.address || '—' }}</dd></div>
       <div><dt><i class="pi pi-globe"></i> {{ 'common.country' | translate }} / {{ 'common.state' | translate }}</dt><dd>{{ g.country || '—' }}{{ g.state ? ' · ' + g.state : '' }}</dd></div>
+      <div><dt><i class="pi pi-user"></i> {{ 'guests.form.fatherName' | translate }}</dt><dd>{{ g.fatherName || '—' }}</dd></div>
+      <div><dt><i class="pi pi-building"></i> {{ 'common.city' | translate }} / {{ 'common.district' | translate }}</dt><dd>{{ g.city || '—' }}{{ g.district ? ' · ' + g.district : '' }}</dd></div>
       <div><dt><i class="pi pi-comment"></i> {{ 'common.notes' | translate }}</dt><dd>{{ g.notes || '—' }}</dd></div>
     </dl>
   }

@@ -24,6 +24,14 @@
         <app-field-error [control]="control('fullName')" [label]="'common.fullName' | translate" />
       </div>
       <div class="field">
+        <label [for]="idPrefix() + '-father'">{{ 'guests.form.fatherName' | translate }}</label>
+        <p-iconfield>
+          <p-inputicon class="pi pi-user" />
+          <input pInputText [id]="idPrefix() + '-father'" formControlName="fatherName" maxlength="120" autocomplete="off" [placeholder]="'guests.form.fatherNamePlaceholder' | translate" />
+        </p-iconfield>
+        <app-field-error [control]="control('fatherName')" [label]="'guests.form.fatherName' | translate" />
+      </div>
+      <div class="field">
         <label [for]="idPrefix() + '-cnic'">{{ 'common.cnic' | translate }} <span class="req">*</span></label>
         <p-iconfield>
           <p-inputicon class="pi pi-id-card" />
@@ -70,7 +78,13 @@
       <label [for]="idPrefix() + '-address'">{{ 'common.address' | translate }}</label>
       <input pInputText [id]="idPrefix() + '-address'" formControlName="address" maxlength="500" autocomplete="off" [placeholder]="'guests.form.addressPlaceholder' | translate" />
     </div>
-    <app-country-state-fields [idPrefix]="idPrefix()" [countryControl]="control('country')" [stateControl]="control('state')" />
+    <div class="gf-grid">
+      <app-country-state-fields [idPrefix]="idPrefix()" [countryControl]="control('country')" [stateControl]="control('state')" [districtControl]="control('district')" />
+      <div class="field">
+        <label [for]="idPrefix() + '-city'">{{ 'common.city' | translate }}</label>
+        <input pInputText [id]="idPrefix() + '-city'" formControlName="city" maxlength="80" autocomplete="off" [placeholder]="'guests.form.cityPlaceholder' | translate" />
+      </div>
+    </div>
   </section>
 
   <!-- notes -->

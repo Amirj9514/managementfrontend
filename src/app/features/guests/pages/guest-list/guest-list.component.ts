@@ -106,6 +106,9 @@ export class GuestListComponent {
     address: ['', [Validators.maxLength(500)]],
     country: [DEFAULT_COUNTRY, [Validators.maxLength(80)]],
     state: ['', [Validators.maxLength(80)]],
+    fatherName: ['', [Validators.maxLength(120)]],
+    city: ['', [Validators.maxLength(80)]],
+    district: ['', [Validators.maxLength(80)]],
     notes: ['', [Validators.maxLength(2000)]],
   });
 
@@ -183,7 +186,7 @@ export class GuestListComponent {
 
   openCreate(): void {
     this.editTarget.set(null);
-    this.form.reset({ fullName: '', email: '', phone: '', cnic: '', address: '', country: DEFAULT_COUNTRY, state: '', notes: '' });
+    this.form.reset({ fullName: '', email: '', phone: '', cnic: '', address: '', country: DEFAULT_COUNTRY, state: '', fatherName: '', city: '', district: '', notes: '' });
     this.createVisible.set(true);
   }
 
@@ -197,6 +200,9 @@ export class GuestListComponent {
       address: row.address ?? '',
       country: row.country ?? '',
       state: row.state ?? '',
+      fatherName: row.fatherName ?? '',
+      city: row.city ?? '',
+      district: row.district ?? '',
       notes: row.notes ?? '',
     });
     this.editVisible.set(true);
@@ -228,6 +234,9 @@ export class GuestListComponent {
       address: v.address || undefined,
       country: v.country || undefined,
       state: v.state?.trim() || undefined,
+      fatherName: v.fatherName.trim() || undefined,
+      city: v.city.trim() || undefined,
+      district: v.country === DEFAULT_COUNTRY ? v.district || undefined : undefined,
       notes: v.notes || undefined,
     };
     const target = this.editTarget();

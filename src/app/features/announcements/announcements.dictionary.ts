@@ -3,6 +3,17 @@ import type { DictionaryEntry } from '../../core/i18n/translation.service';
 export const ANNOUNCEMENTS_DICTIONARY: Record<string, DictionaryEntry> = {
   // feed
   'announcements.subtitle': { en: 'Notices from the management team.', ur: 'انتظامیہ کی طرف سے اطلاعات۔' },
+  'announcements.view': { en: 'View details', ur: 'تفصیلات دیکھیں' },
+  'announcements.detail.title': { en: 'Announcement', ur: 'اعلان' },
+  'announcements.detail.published': { en: 'Published', ur: 'شائع شدہ' },
+  'announcements.detail.expires': { en: 'Expires', ur: 'اختتام' },
+  'announcements.detail.readOn': { en: 'You read it', ur: 'آپ نے پڑھا' },
+  'announcements.detail.read': { en: 'Read', ur: 'پڑھ لیا' },
+  'announcements.detail.attachments': { en: 'Images', ur: 'تصاویر' },
+  'announcements.detail.audience': { en: 'Audience', ur: 'مخاطبین' },
+  'announcements.detail.readProgress': { en: 'Read by', ur: 'پڑھنے والے' },
+  'announcements.detail.close': { en: 'Close', ur: 'بند کریں' },
+  'announcements.detail.notFound': { en: 'This announcement is no longer available.', ur: 'یہ اعلان اب دستیاب نہیں۔' },
   'announcements.manage': { en: 'Manage', ur: 'انتظام' },
   'announcements.new': { en: 'New announcement', ur: 'نیا اعلان' },
   'announcements.tab.all': { en: 'All', ur: 'سب' },

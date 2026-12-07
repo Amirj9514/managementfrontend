@@ -30,6 +30,14 @@
         <p>{{ g.country || '—' }}{{ g.state ? ' · ' + g.state : '' }}</p>
       </div>
       <div>
+        <span class="detail-label">{{ 'guests.form.fatherName' | translate }}</span>
+        <p>{{ g.fatherName || '—' }}</p>
+      </div>
+      <div>
+        <span class="detail-label">{{ 'common.city' | translate }} / {{ 'common.district' | translate }}</span>
+        <p>{{ g.city || '—' }}{{ g.district ? ' · ' + g.district : '' }}</p>
+      </div>
+      <div>
         <span class="detail-label">{{ 'guests.notesCreation' | translate }}</span>
         <p>{{ g.notes ?? '—' }}</p>
       </div>

@@ -104,6 +104,9 @@ export class GuestPickerComponent {
     address: ['', [Validators.maxLength(500)]],
     country: [DEFAULT_COUNTRY, [Validators.maxLength(80)]],
     state: ['', [Validators.maxLength(80)]],
+    fatherName: ['', [Validators.maxLength(120)]],
+    city: ['', [Validators.maxLength(80)]],
+    district: ['', [Validators.maxLength(80)]],
     notes: ['', [Validators.maxLength(2000)]],
   });
 
@@ -206,6 +209,9 @@ export class GuestPickerComponent {
       address: '',
       country: DEFAULT_COUNTRY,
       state: '',
+      fatherName: '',
+      city: '',
+      district: '',
       notes: '',
     });
     this.newGuestVisible.set(true);
@@ -249,6 +255,9 @@ export class GuestPickerComponent {
         address: v.address || undefined,
         country: v.country || undefined,
         state: v.state?.trim() || undefined,
+        fatherName: v.fatherName.trim() || undefined,
+        city: v.city.trim() || undefined,
+        district: v.country === DEFAULT_COUNTRY ? v.district || undefined : undefined,
         notes: v.notes || undefined,
       })
       .pipe(

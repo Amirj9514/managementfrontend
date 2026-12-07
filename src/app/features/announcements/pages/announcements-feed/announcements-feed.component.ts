@@ -5,16 +5,16 @@ import { Router } from '@angular/router';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
-import { Tag } from 'primeng/tag';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { TranslationService } from '../../../../core/i18n/translation.service';
-import { ANNOUNCEMENT_ADMIN_ROLES } from '../../../../core/models/announcement.model';
+import { ANNOUNCEMENT_ADMIN_ROLES, type MyAnnouncement } from '../../../../core/models/announcement.model';
 import { AnnouncementNotifierService } from '../../../../core/services/announcement-notifier.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { SecureImageComponent } from '../../../../shared/secure-image/secure-image.component';
 import { ANNOUNCEMENTS_DICTIONARY } from '../../announcements.dictionary';
+import { AnnouncementDetailDrawerComponent } from '../../components/announcement-detail-drawer/announcement-detail-drawer.component';
 
 type FeedTab = 'all' | 'unread';
 
@@ -27,9 +27,9 @@ type FeedTab = 'all' | 'unread';
     Button,
     SelectButton,
     Skeleton,
-    Tag,
     PageHeaderComponent,
     EmptyStateComponent,
+    AnnouncementDetailDrawerComponent,
     SecureImageComponent,
     TranslatePipe,
   ],
@@ -50,8 +50,14 @@ export class AnnouncementsFeedComponent {
     { label: `${this.i18n.t('announcements.tab.unread')} (${this.notifier.unreadCount()})`, value: 'unread' as FeedTab },
   ]);
   readonly shown = computed(() => (this.tab() === 'unread' ? this.notifier.unread() : this.notifier.items()));
-  readonly expanded = signal<ReadonlySet<string>>(new Set());
   readonly skeletons = [1, 2, 3];
+
+  /** The announcement open in the detail drawer — looked up live so its read state updates in place. */
+  readonly selectedId = signal<string | null>(null);
+  readonly detailOpen = signal(false);
+  readonly selected = computed<MyAnnouncement | null>(
+    () => this.notifier.items().find((a) => a._id === this.selectedId()) ?? null,
+  );
 
   constructor() {
     this.i18n.register(ANNOUNCEMENTS_DICTIONARY);
@@ -62,20 +68,16 @@ export class AnnouncementsFeedComponent {
     if (tab) this.tab.set(tab);
   }
 
-  isOpen(id: string): boolean {
-    return this.expanded().has(id);
+  /** Opening an announcement is the "I read this" signal: it records the view for the admin report. */
+  open(a: MyAnnouncement): void {
+    this.selectedId.set(a._id);
+    this.detailOpen.set(true);
+    this.notifier.markViewed([a._id]);
   }
 
-  /** Expanding is the "I read this" signal: it records the view for the admin report. */
-  toggle(id: string): void {
-    const next = new Set(this.expanded());
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-      this.notifier.markViewed([id]);
-    }
-    this.expanded.set(next);
+  excerpt(a: MyAnnouncement): string {
+    const flat = a.body.replace(/s+/g, ' ').trim();
+    return flat.length > 220 ? `${flat.slice(0, 220).trimEnd()}…` : flat;
   }
 
   goManage(): void {

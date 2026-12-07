@@ -427,10 +427,6 @@
             <p-checkbox inputId="w-avail-only" [binary]="true" [ngModel]="filterAvailableOnly()" (ngModelChange)="filterAvailableOnly.set($event)" />
             <span>{{ 'bookings.pick.availableOnly' | translate }}</span>
           </label>
-          <label class="check" for="w-fits-party">
-            <p-checkbox inputId="w-fits-party" [binary]="true" [ngModel]="filterFitsParty()" (ngModelChange)="filterFitsParty.set($event)" />
-            <span>{{ 'bookings.pick.fitsParty' | translate: { count: partySize() } }}</span>
-          </label>
           @if (hasActiveFilters()) {
             <p-button type="button" size="small" [text]="true" icon="pi pi-filter-slash" [label]="'bookings.pick.clearFilters' | translate" (onClick)="clearUnitFilters()" />
           }
@@ -441,8 +437,6 @@
           <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--info"></span> {{ 'status.occupied' | translate }}</span>
           <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--warn"></span> {{ 'status.cleaning' | translate }}</span>
           <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--danger"></span> {{ 'status.maintenance' | translate }}</span>
-          <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--capacity"></span>
-            {{ 'bookings.legend.fitsFewerGuests' | translate }}</span>
         </div>
 
         <!-- The current choice stays put while you browse or change filters -->
@@ -481,7 +475,8 @@
               <div class="unit-results">
                 @for (unit of group.units; track unit.id) {
                   <button type="button" class="unit-card" [class.unit-card--selected]="unit.id === selectedUnitId()"
-                    [class]="'unit-card--status-' + unit.status" [class.unit-card--warning]="unit.level === 'capacity-warning'"
+                    [class]="'unit-card--status-' + unit.status"
+                    [class.unit-card--blocked]="unit.level === 'blocked'" [attr.aria-disabled]="unit.level === 'blocked'"
                     [disabled]="!isSelectable(unit)" (click)="selectUnit(unit)">
                     <div class="unit-card__header">
                       <span class="unit-card__code">{{ unit.code }}</span>
@@ -512,13 +507,11 @@
 
                     <span class="unit-card__spacer"></span>
 
-                    @if (unit.level === 'capacity-warning') {
-                      <span class="unit-card__reason unit-card__reason--warning">
-                        <i class="pi pi-exclamation-triangle"></i>
+                    @if (unit.level === 'blocked') {
+                      <span class="unit-card__reason">
+                        <i class="pi pi-ban"></i>
                         {{ unit.message }}
                       </span>
-                    } @else if (unit.message) {
-                      <span class="unit-card__reason">{{ unit.message }}</span>
                     }
                   </button>
                 }

@@ -99,7 +99,7 @@
                 <i class="pi" [class.pi-exclamation-circle]="row.priority === 'important'" [class.pi-megaphone]="row.priority !== 'important'"></i>
               </span>
               <div class="title-cell__text">
-                <button type="button" class="title-link" (click)="report(row)">{{ row.title }}</button>
+                <button type="button" class="title-link" (click)="view(row)">{{ row.title }}</button>
                 <span class="excerpt">{{ excerpt(row) }}</span>
                 <span class="meta">
                   @if (row.priority === 'important') {
@@ -163,6 +163,16 @@
           <td class="col-actions">
             <div class="row-actions">
               <p-button
+                icon="pi pi-eye"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                [pTooltip]="'announcements.view' | translate"
+                tooltipPosition="top"
+                [ariaLabel]="'announcements.view' | translate"
+                (onClick)="view(row)"
+              />
+              <p-button
                 icon="pi pi-chart-bar"
                 [text]="true"
                 [rounded]="true"
@@ -201,3 +211,10 @@
 </section>
 
 <p-menu #rowMenu [model]="menuItems()" [popup]="true" appendTo="body" />
+
+<app-announcement-detail-drawer
+  [(visible)]="detailOpen"
+  [announcement]="detailRow()"
+  (edit)="editById($event)"
+  (report)="reportById($event)"
+/>

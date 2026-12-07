@@ -19,6 +19,9 @@ export interface Guest {
   address?: string | null;
   country?: string | null;
   state?: string | null;
+  fatherName?: string | null;
+  city?: string | null;
+  district?: string | null;
   dateOfBirth?: string | null;
   notes?: string | null;
   notesLog?: GuestNoteEntry[];
@@ -47,6 +50,9 @@ export interface GuestPayload {
   address?: string;
   country?: string;
   state?: string;
+  fatherName?: string;
+  city?: string;
+  district?: string;
   dateOfBirth?: string;
   notes?: string;
 }

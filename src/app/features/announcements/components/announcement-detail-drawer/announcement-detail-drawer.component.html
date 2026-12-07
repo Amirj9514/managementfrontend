@@ -1,0 +1,100 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [header]="'announcements.detail.title' | translate"
+  [style]="{ width: 'min(40rem, 100vw)' }"
+  styleClass="ann-drawer"
+>
+  @if (announcement(); as a) {
+    <article class="ad">
+      <div class="ad__badges">
+        @if (a.priority === 'important') {
+          <span class="ad__pill ad__pill--important"><i class="pi pi-exclamation-circle"></i> {{ 'announcements.badge.important' | translate }}</span>
+        }
+        @if (managed(); as m) {
+          <span class="ad__pill ad__status" [attr.data-status]="m.status">
+            <span class="ad__dot"></span>{{ 'announcements.status.' + m.status | translate }}
+          </span>
+        }
+        @if (mine(); as u) {
+          @if (u.viewed) {
+            <span class="ad__pill ad__pill--read"><i class="pi pi-check-circle"></i> {{ 'announcements.detail.read' | translate }}</span>
+          } @else {
+            <span class="ad__pill ad__pill--new">{{ 'announcements.badge.new' | translate }}</span>
+          }
+        }
+      </div>
+
+      <h2 class="ad__title">{{ a.title }}</h2>
+
+      <dl class="ad__facts">
+        <div>
+          <dt><i class="pi pi-calendar"></i> {{ 'announcements.detail.published' | translate }}</dt>
+          <dd>{{ a.publishAt | date: 'd MMM y, h:mm a' }}</dd>
+        </div>
+        <div>
+          <dt><i class="pi pi-clock"></i> {{ 'announcements.detail.expires' | translate }}</dt>
+          <dd>{{ a.expiresAt ? (a.expiresAt | date: 'd MMM y, h:mm a') : ('announcements.noExpiry' | translate) }}</dd>
+        </div>
+        @if (mine(); as u) {
+          @if (u.viewedAt) {
+            <div>
+              <dt><i class="pi pi-eye"></i> {{ 'announcements.detail.readOn' | translate }}</dt>
+              <dd>{{ u.viewedAt | date: 'd MMM y, h:mm a' }}</dd>
+            </div>
+          }
+        }
+      </dl>
+
+      <section class="ad__section">
+        <p class="ad__body">{{ a.body }}</p>
+      </section>
+
+      @if (a.images.length) {
+        <section class="ad__section">
+          <h3 class="ad__h"><i class="pi pi-image"></i> {{ 'announcements.detail.attachments' | translate }} <span>{{ a.images.length }}</span></h3>
+          <div class="ad__images">
+            @for (img of a.images; track img._id) {
+              <div class="ad__image">
+                <app-secure-image [announcementId]="a._id" [imageId]="img._id" [alt]="img.originalName" />
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (managed(); as m) {
+        <section class="ad__section ad__admin">
+          <h3 class="ad__h"><i class="pi pi-users"></i> {{ 'announcements.detail.audience' | translate }}</h3>
+          <div class="ad__chips">
+            @for (r of m.roles; track r) {
+              <span class="ad__chip">{{ 'role.' + r | translate }}</span>
+            }
+          </div>
+
+          <div class="ad__reads">
+            <div class="ad__reads-top">
+              <span>{{ 'announcements.detail.readProgress' | translate }}</span>
+              <strong>{{ m.viewedCount }} / {{ m.targetCount }} · {{ pct() }}%</strong>
+            </div>
+            <div class="ad__meter" role="progressbar" [attr.aria-valuenow]="pct()" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="pct()"></span>
+            </div>
+          </div>
+        </section>
+      }
+    </article>
+  } @else {
+    <p class="ad__empty">{{ 'announcements.detail.notFound' | translate }}</p>
+  }
+
+  <ng-template #footer>
+    <div class="ad__footer">
+      <p-button type="button" [text]="true" severity="secondary" [label]="'announcements.detail.close' | translate" (onClick)="visible.set(false)" />
+      @if (managed(); as m) {
+        <p-button type="button" icon="pi pi-chart-bar" [outlined]="true" [label]="'announcements.report' | translate" (onClick)="report.emit(m._id)" />
+        <p-button type="button" icon="pi pi-pencil" [label]="'announcements.edit' | translate" (onClick)="edit.emit(m._id)" />
+      }
+    </div>
+  </ng-template>
+</p-drawer>
