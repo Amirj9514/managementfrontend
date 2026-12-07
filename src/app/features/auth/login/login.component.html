@@ -26,4 +26,17 @@
       />
     </p-fluid>
   </form>
+  @if (desktop) {
+    <div class="login__server">
+      <button type="button" class="login__server-toggle" (click)="settingsOpen.set(!settingsOpen())">
+        <i class="pi pi-cog"></i> Server settings
+      </button>
+      @if (settingsOpen()) {
+        <input pInputText class="login__server-input" type="url" [value]="serverUrl()"
+          (input)="serverUrl.set($any($event.target).value)" placeholder="http://localhost:3000/api/v1" />
+        @if (serverError()) { <small class="login__server-error">{{ serverError() }}</small> }
+        <p-button label="Save server" size="small" severity="secondary" (onClick)="saveServer()" />
+      }
+    </div>
+  }
 </div>

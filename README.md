@@ -1,59 +1,68 @@
-# Managementfrontend
+﻿# Management Frontend (Web + Windows Desktop)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.4.
+Angular 20 + PrimeNG UI for the Dar ul Ziafat management system. The **same code** runs as:
 
-## Development server
+* a **website** (`ng serve`, Docker/nginx), and
+* a **Windows desktop app** (Electron) - code in [`electron/`](electron/). No separate project.
 
-To start a local development server, run:
+Backend: `../managementBackend` (REST API, unchanged).
 
-```bash
-ng serve
+```
+managementfrontend/
++-- src/                    Angular app (shared by web and desktop)
+|   +-- app/core/desktop/   bridge to Electron (backend URL); no-op in a browser
++-- electron/
+|   +-- main.js             window, app:// protocol serving the built UI, IPC
+|   +-- preload.js          safe bridge exposed as window.desktop
+|   +-- config.js           backend-URL validation + config.json storage
+|   +-- config.test.js      unit tests
++-- build/icon.ico|png      app icon
++-- release/                installers (generated, git-ignored)
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Prerequisites
+Node.js 20+ and npm. Nothing else (no Rust / C++ tools).
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+## Install
+```powershell
+npm install        # .npmrc sets legacy-peer-deps (required by @ng-icons)
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
+## Website
+```powershell
+npm start          # http://localhost:4200  (API: http://localhost:3001/api/v1, see src/environments)
+npm run build      # production build -> dist/managementfrontend/browser
 ```
 
-## Building
+## Windows desktop app
+Start the backend first (`cd ..\managementBackend; npm run dev` -> http://localhost:3000).
 
-To build the project run:
+| Command | What it does |
+|---------|--------------|
+| `npm run electron` | Builds the UI, opens it in the desktop window |
+| `npm run electron:dev` | Dev mode: `ng serve` + window with live reload |
+| `npm run dist` | Builds installers in `release/` |
+| `npm run electron:test` | Unit tests for the Electron config code |
+| `npm run electron:smoke` | Headless-style check that the built UI loads in Electron |
 
-```bash
-ng build
-```
+`npm run dist` produces:
+* `release\Dar ul Ziafat Management-Setup-<version>.exe` (installer; choose install folder)
+* `Dar ul Ziafat Management-Portable-<version>.exe` (no install)
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Backend address
+Default `http://localhost:3000/api/v1`. On the **login screen** click **Server settings**, enter the
+full API URL (e.g. `http://192.168.1.20:3000/api/v1`) and **Save server**. It is validated and stored in
+`%APPDATA%\management-frontend\config.json` (`{ "api_url": "..." }`) and survives restarts.
+The backend already allows CORS, so no backend change is needed.
 
-## Running unit tests
+## How it works
+See [docs/DESKTOP.md](docs/DESKTOP.md).
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Troubleshooting
+| Symptom | Fix |
+|---------|-----|
+| "UI not built" in window | Run `npm run build:web` (or use `npm run electron`) |
+| Login fails / network error | Backend not running or wrong URL: use **Server settings** |
+| `npm install` ERESOLVE | Keep `.npmrc` (`legacy-peer-deps=true`) |
+| Fonts differ offline | *Plus Jakarta Sans* comes from Google Fonts; falls back to a system font offline |
+| Second launch does nothing | Single-instance lock: the existing window is focused instead |

@@ -1,6 +1,6 @@
 {
   "name": "managementfrontend",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -8,7 +8,13 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "db:seed": "npm --prefix ../managementBackend run db:seed",
-    "db:seed:reset": "npm --prefix ../managementBackend run db:seed:reset"
+    "db:seed:reset": "npm --prefix ../managementBackend run db:seed:reset",
+    "build:web": "ng build --configuration production",
+    "electron": "npm run build:web && electron .",
+    "electron:dev": "concurrently -k \"ng serve --port 4200\" \"wait-on http://localhost:4200 && cross-env ELECTRON_DEV=1 electron .\"",
+    "electron:smoke": "electron . --smoke-test",
+    "electron:test": "node --test electron/config.test.js",
+    "dist": "npm run build:web && electron-builder --win nsis portable"
   },
   "prettier": {
     "printWidth": 100,
@@ -47,12 +53,49 @@
     "@angular/cli": "^20.3.4",
     "@angular/compiler-cli": "^20.3.0",
     "@types/jasmine": "~5.1.0",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "jasmine-core": "~5.9.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "wait-on": "^9.5.1"
+  },
+  "description": "Dar ul Ziafat management - web frontend and Windows desktop app",
+  "author": "Dar ul Ziafat",
+  "main": "electron/main.js",
+  "build": {
+    "appId": "com.darulziafat.management",
+    "productName": "Dar ul Ziafat Management",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/managementfrontend/browser/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
+    }
   }
 }

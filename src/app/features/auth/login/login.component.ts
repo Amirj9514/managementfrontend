@@ -10,6 +10,8 @@ import { FieldErrorComponent } from '../../../shared/field-error/field-error.com
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { AUTH_DICTIONARY } from '../auth.dictionary';
+import { environment } from '../../../../environments/environment';
+import { isDesktop, saveApiUrl } from '../../../core/desktop/desktop-config';
 
 @Component({
   selector: 'app-login',
@@ -36,6 +38,24 @@ export class LoginComponent {
   });
 
   submitting = false;
+
+  // Desktop-only: lets the user point the app at a different backend server.
+  readonly desktop = isDesktop();
+  readonly settingsOpen = signal(false);
+  readonly serverUrl = signal(environment.apiUrl);
+  readonly serverError = signal('');
+
+  async saveServer(): Promise<void> {
+    try {
+      const saved = await saveApiUrl(this.serverUrl());
+      this.serverUrl.set(saved);
+      this.serverError.set('');
+      this.settingsOpen.set(false);
+      this.messages.add({ severity: 'success', summary: 'Server saved', detail: saved });
+    } catch (e) {
+      this.serverError.set(typeof e === 'string' ? e : 'Invalid server URL');
+    }
+  }
   readonly showPassword = signal(false);
 
   submit(): void {
