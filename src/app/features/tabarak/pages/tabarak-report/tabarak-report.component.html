@@ -1,0 +1,94 @@
+<app-page-header [title]="'tabarak.report.title' | translate" [subtitle]="'tabarak.report.subtitle' | translate">
+  <p-button actions routerLink="/tabarak" [label]="'nav.tabarak' | translate" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" />
+  <p-button actions [label]="'tabarak.report.export' | translate" icon="pi pi-download" [disabled]="!data()?.rows?.length" (onClick)="export()" />
+</app-page-header>
+
+<div class="tr-toolbar">
+  <p-datepicker selectionMode="range" [ngModel]="range()" (ngModelChange)="setRange($event)" [showIcon]="true"
+    dateFormat="d M yy" [readonlyInput]="true" [placeholder]="'tabarak.report.range' | translate" appendTo="body" />
+  <p-button [label]="'tabarak.report.today' | translate" size="small" [outlined]="true" severity="secondary" (onClick)="preset('today')" />
+  <p-button [label]="'tabarak.report.last7' | translate" size="small" [outlined]="true" severity="secondary" (onClick)="preset('week')" />
+  <p-button [label]="'tabarak.report.thisMonth' | translate" size="small" [outlined]="true" severity="secondary" (onClick)="preset('month')" />
+</div>
+
+@if (loading() && !data()) {
+  <p-skeleton width="100%" height="14rem" borderRadius="16px" />
+} @else if (failed()) {
+  <app-empty-state icon="lucideChartBar" [title]="'tabarak.report.failed' | translate" />
+} @else if (data(); as d) {
+  <div class="tr-tiles" [class.tr-loading]="loading()">
+    <div class="tr-tile"><span>{{ 'tabarak.totalRequests' | translate }}</span><strong>{{ d.totals.requests }}</strong></div>
+    <div class="tr-tile tr-tile--teal"><span>{{ 'tabarak.totalPeople' | translate }}</span><strong>{{ d.totals.persons }}</strong></div>
+    <div class="tr-tile"><span>{{ 'tabarak.origin.rabwah' | translate }}</span><strong>{{ groupOf(d.byOrigin, 'rabwah').persons }}</strong><small>{{ groupOf(d.byOrigin, 'rabwah').requests }} {{ 'tabarak.totalRequests' | translate }}</small></div>
+    <div class="tr-tile"><span>{{ 'tabarak.origin.other' | translate }}</span><strong>{{ groupOf(d.byOrigin, 'other').persons }}</strong><small>{{ groupOf(d.byOrigin, 'other').requests }} {{ 'tabarak.totalRequests' | translate }}</small></div>
+  </div>
+
+  @if (d.rows.length === 0) {
+    <app-empty-state icon="lucideUtensils" [title]="'tabarak.empty.title' | translate" />
+  } @else {
+    <div class="tr-grid">
+      <section class="tr-panel">
+        <h2>{{ 'tabarak.report.byTime' | translate }}</h2>
+        <div class="tr-slots">
+          @for (s of slots; track s) {
+            <div class="tr-slot" [attr.data-slot]="s">
+              <span>{{ 'tabarak.timeSlot.' + s | translate }}</span>
+              <strong>{{ groupOf(d.byTimeSlot, s).persons }}</strong>
+              <small>{{ groupOf(d.byTimeSlot, s).requests }} {{ 'tabarak.totalRequests' | translate }}</small>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="tr-panel">
+        <h2>{{ 'tabarak.report.byMohalla' | translate }}</h2>
+        @if (d.byMohalla.length === 0) {
+          <p class="tr-muted">—</p>
+        } @else {
+          <ul class="tr-bars">
+            @for (g of d.byMohalla; track g.key) {
+              <li>
+                <span class="tr-bars__label">{{ g.key }}</span>
+                <span class="tr-bars__track"><i [style.width.%]="(g.persons / maxMohalla()) * 100"></i></span>
+                <strong>{{ g.persons }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="tr-panel">
+      <h2>{{ 'tabarak.report.byDay' | translate }}</h2>
+      <div class="tr-chart"><p-chart type="bar" [data]="chartData()" [options]="chartOptions" /></div>
+    </section>
+
+    <section class="tr-panel">
+      <h2>{{ 'tabarak.report.records' | translate }}</h2>
+      <p-table [value]="d.rows" [paginator]="d.rows.length > 20" [rows]="20" [rowHover]="true" [tableStyle]="{ 'min-width': '52rem' }">
+        <ng-template #header>
+          <tr>
+            <th>{{ 'tabarak.date' | translate }}</th>
+            <th>{{ 'tabarak.timeSlot' | translate }}</th>
+            <th>{{ 'tabarak.recipientName' | translate }}</th>
+            <th>{{ 'tabarak.origin' | translate }}</th>
+            <th>{{ 'tabarak.location' | translate }}</th>
+            <th>{{ 'tabarak.phone' | translate }}</th>
+            <th class="tr-num">{{ 'tabarak.personsShort' | translate }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-r>
+          <tr>
+            <td class="tr-nowrap">{{ r.date.slice(0, 10) }}</td>
+            <td>{{ 'tabarak.timeSlot.' + r.timeSlot | translate }}</td>
+            <td>{{ r.recipientName }}</td>
+            <td>{{ 'tabarak.origin.' + r.origin | translate }}</td>
+            <td>{{ location(r) || '—' }}</td>
+            <td class="tr-nowrap">{{ r.phone || '—' }}</td>
+            <td class="tr-num"><strong>{{ r.persons }}</strong></td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+  }
+}

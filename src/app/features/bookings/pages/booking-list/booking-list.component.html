@@ -57,6 +57,7 @@
         <div role="button" tabindex="0" class="checkin-card" [class]="'checkin-card--' + row.status + (canOpen() ? '' : ' checkin-card--static')" (click)="open(row._id)" (keydown.enter)="open(row._id)">
           <div class="checkin-card__top">
             <span class="checkin-card__number"><i class="pi pi-hashtag"></i>{{ row.bookingNumber }}</span>
+            <app-stay-pills [family]="row.isFamily" [partial]="row.hasShared" />
             @if (!status()) {
               <app-status-badge [status]="row.status" [severityMap]="statusSeverityMap" />
             }
@@ -151,7 +152,10 @@
       </ng-template>
       <ng-template #body let-row>
         <tr [class.cursor-pointer]="canOpen()" (click)="open(row._id)">
-          <td class="font-semibold">{{ row.bookingNumber }}</td>
+          <td class="font-semibold">
+            {{ row.bookingNumber }}
+            <app-stay-pills [family]="row.isFamily" [partial]="row.hasShared" />
+          </td>
           <td>
             <div class="table-guest">
               <span class="checkin-card__avatar checkin-card__avatar--sm">{{ initials(row.primaryGuestName) }}</span>

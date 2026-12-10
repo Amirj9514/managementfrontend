@@ -25,6 +25,7 @@ import {
   lucideUserCog,
   lucideUserPlus,
   lucideUsers,
+  lucideUtensils,
   lucideWallet,
 } from '@ng-icons/lucide';
 
@@ -54,5 +55,6 @@ export const appIconProviders = provideIcons({
   lucideUserCog,
   lucideUserPlus,
   lucideUsers,
+  lucideUtensils,
   lucideWallet,
 });

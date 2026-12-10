@@ -10,32 +10,39 @@
 >
   <ng-template #header>
     <div class="ann-popup-head">
-      <i class="pi pi-megaphone"></i>
-      <span class="ann-popup-title">{{ 'announcements.popup.title' | translate }}</span>
-      <p-tag [value]="'' + notifier.unreadCount()" severity="danger" [rounded]="true" />
+      <span class="ann-popup-head__icon"><i class="pi pi-bell"></i></span>
+      <div class="ann-popup-head__text">
+        <span class="ann-popup-title">{{ 'announcements.popup.title' | translate }}</span>
+        <span class="ann-popup-sub">{{ 'announcements.popup.count' | translate: { count: notifier.unreadCount() } }}</span>
+      </div>
     </div>
   </ng-template>
 
   <div class="ann-popup-list">
-    @for (a of notifier.unread(); track a._id) {
-      <article class="ann-card" [class.ann-card--important]="a.priority === 'important'">
-        <header class="ann-card__head">
-          <h3>{{ a.title }}</h3>
-          @if (a.priority === 'important') {
-            <p-tag [value]="'announcements.badge.important' | translate" severity="warn" [rounded]="true" />
-          }
-        </header>
-        <p class="ann-card__meta">{{ 'announcements.publishedOn' | translate: { date: ((a.publishAt | date: 'd MMM y, h:mm a') ?? '') } }}</p>
-        <p class="ann-card__body">{{ a.body }}</p>
-        @if (a.images.length) {
-          <div class="ann-card__images">
-            @for (img of a.images; track img._id) {
-              <div class="ann-card__image">
-                <app-secure-image [announcementId]="a._id" [imageId]="img._id" [alt]="img.originalName" />
-              </div>
+    @for (a of list(); track a._id) {
+      <article class="ann-card" [class.ann-card--important]="a.priority === 'important'" [class.ann-card--janaza]="a.priority === 'janaza'">
+        <span class="ann-card__icon" aria-hidden="true"><i [class]="'pi ' + icons[a.priority]"></i></span>
+        <div class="ann-card__main">
+          <header class="ann-card__head">
+            <h3>{{ a.title }}</h3>
+            @if (a.priority === 'janaza') {
+              <span class="ann-tag ann-tag--janaza">{{ 'announcements.badge.janaza' | translate }}</span>
+            } @else if (a.priority === 'important') {
+              <span class="ann-tag ann-tag--important">{{ 'announcements.badge.important' | translate }}</span>
             }
-          </div>
-        }
+          </header>
+          <p class="ann-card__meta"><i class="pi pi-calendar"></i> {{ a.publishAt | date: 'd MMM y, h:mm a' }}</p>
+          <p class="ann-card__body">{{ a.body }}</p>
+          @if (a.images.length) {
+            <div class="ann-card__images">
+              @for (img of a.images; track img._id) {
+                <div class="ann-card__image">
+                  <app-secure-image [announcementId]="a._id" [imageId]="img._id" [alt]="img.originalName" />
+                </div>
+              }
+            </div>
+          }
+        </div>
       </article>
     }
   </div>

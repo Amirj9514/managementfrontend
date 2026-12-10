@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
-import { roleGuard } from '../../core/guards/role.guard';
-import { ANNOUNCEMENT_ADMIN_ROLES } from '../../core/models/announcement.model';
+import { permissionGuard } from '../../core/guards/permission.guard';
+import { ANNOUNCEMENT_CREATE_PERMISSION } from '../../core/models/announcement.model';
 
-const adminOnly = { canActivate: [roleGuard] };
+/** Admins always pass; other users need the "announcements.create" permission (and only reach their own). */
+const adminOnly = { canActivate: [permissionGuard] };
+const MANAGE = [ANNOUNCEMENT_CREATE_PERMISSION];
 
 export const announcementsRoutes: Routes = [
   {
@@ -16,7 +18,7 @@ export const announcementsRoutes: Routes = [
     path: 'manage',
     ...adminOnly,
     data: {
-      roles: ANNOUNCEMENT_ADMIN_ROLES,
+      permissions: MANAGE,
       breadcrumb: 'announcements.manage.title',
       breadcrumbParent: { label: 'nav.announcements', url: '/announcements' },
     },
@@ -27,7 +29,7 @@ export const announcementsRoutes: Routes = [
     path: 'new',
     ...adminOnly,
     data: {
-      roles: ANNOUNCEMENT_ADMIN_ROLES,
+      permissions: MANAGE,
       breadcrumb: 'announcements.form.newTitle',
       breadcrumbParent: { label: 'announcements.manage.title', url: '/announcements/manage' },
     },
@@ -38,7 +40,7 @@ export const announcementsRoutes: Routes = [
     path: ':id/edit',
     ...adminOnly,
     data: {
-      roles: ANNOUNCEMENT_ADMIN_ROLES,
+      permissions: MANAGE,
       breadcrumb: 'announcements.form.editTitle',
       breadcrumbParent: { label: 'announcements.manage.title', url: '/announcements/manage' },
     },
@@ -49,7 +51,7 @@ export const announcementsRoutes: Routes = [
     path: ':id/report',
     ...adminOnly,
     data: {
-      roles: ANNOUNCEMENT_ADMIN_ROLES,
+      permissions: MANAGE,
       breadcrumb: 'announcements.report.title',
       breadcrumbParent: { label: 'announcements.manage.title', url: '/announcements/manage' },
     },

@@ -24,6 +24,8 @@ import type {
 import { ConfirmService } from '../../../../core/services/confirm.service';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { ANNOUNCEMENT_ADMIN_ROLES, ANNOUNCEMENT_PRIORITY_ICON } from '../../../../core/models/announcement.model';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ANNOUNCEMENTS_DICTIONARY } from '../../announcements.dictionary';
 import { AnnouncementDetailDrawerComponent } from '../../components/announcement-detail-drawer/announcement-detail-drawer.component';
 import { AnnouncementsApiService } from '../../services/announcements-api.service';
@@ -63,6 +65,15 @@ export class AnnouncementsManageComponent {
   private readonly messages = inject(MessageService);
   readonly i18n = inject(TranslationService);
 
+  private readonly auth = inject(AuthService);
+  readonly icons = ANNOUNCEMENT_PRIORITY_ICON;
+  /** Admins see everyone's announcements; anyone else sees (and can change) only their own. */
+  readonly seesAll = computed(() => this.auth.hasAnyRole(ANNOUNCEMENT_ADMIN_ROLES));
+
+  /** Typed helper — the table template's `row` is untyped, so it can't index `icons` directly. */
+  priorityIcon(row: ManagedAnnouncement): string {
+    return this.icons[row.priority];
+  }
   readonly status = signal<StatusFilter>('');
   readonly search = signal('');
   readonly summary = signal<AnnouncementSummary | null>(null);

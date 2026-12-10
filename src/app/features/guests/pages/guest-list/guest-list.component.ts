@@ -102,7 +102,7 @@ export class GuestListComponent {
     fullName: ['', [Validators.required, Validators.maxLength(120)]],
     email: ['', [Validators.email, Validators.maxLength(120)]],
     phone: ['', [Validators.maxLength(40)]],
-    cnic: ['', [Validators.required, Validators.maxLength(40)]],
+    cnic: ['', [Validators.maxLength(40)]],
     address: ['', [Validators.maxLength(500)]],
     country: [DEFAULT_COUNTRY, [Validators.maxLength(80)]],
     state: ['', [Validators.maxLength(80)]],

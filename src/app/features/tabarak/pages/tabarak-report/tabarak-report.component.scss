@@ -1,0 +1,45 @@
+:host { display: block; }
+
+$border: var(--p-content-border-color, rgba(127, 127, 127, 0.25));
+$muted: var(--p-text-muted-color, #64748b);
+
+.tr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.tr-loading { opacity: 0.6; }
+
+.tr-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; @media (max-width: 760px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tr-tile {
+  display: flex; flex-direction: column; gap: 0.1rem; padding: 0.8rem 1rem; border-radius: 14px;
+  border: 1px solid $border; background: var(--p-content-background, #fff);
+  span, small { color: $muted; font-size: 0.8rem; }
+  strong { font-size: 1.6rem; line-height: 1.1; }
+  &--teal strong { color: #0d9488; }
+}
+
+.tr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; @media (max-width: 900px) { grid-template-columns: 1fr; } }
+.tr-panel {
+  padding: 1rem; margin-bottom: 1rem; border-radius: 16px; border: 1px solid $border; background: var(--p-content-background, #fff);
+  h2 { margin: 0 0 0.8rem; font-size: 1rem; }
+}
+.tr-grid .tr-panel { margin-bottom: 0; }
+.tr-muted { color: $muted; margin: 0; }
+.tr-chart { height: 16rem; }
+.tr-nowrap { white-space: nowrap; }
+.tr-num { text-align: end; }
+
+.tr-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.tr-slot {
+  display: flex; flex-direction: column; padding: 0.7rem; border-radius: 12px; background: rgba(127, 127, 127, 0.08);
+  span, small { font-size: 0.8rem; color: $muted; }
+  strong { font-size: 1.4rem; }
+  &[data-slot='morning'] { background: #fef3c7; span, small { color: #92400e; } strong { color: #92400e; } }
+  &[data-slot='afternoon'] { background: #ffedd5; span, small { color: #9a3412; } strong { color: #9a3412; } }
+  &[data-slot='night'] { background: #e0e7ff; span, small { color: #3730a3; } strong { color: #3730a3; } }
+}
+
+.tr-bars {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; max-height: 14rem; overflow-y: auto;
+  li { display: grid; grid-template-columns: 8rem 1fr 3rem; align-items: center; gap: 0.6rem; }
+  &__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+  &__track { height: 0.55rem; border-radius: 999px; background: rgba(127, 127, 127, 0.15); overflow: hidden; i { display: block; height: 100%; background: #0d9488; border-radius: inherit; } }
+  strong { text-align: end; }
+}

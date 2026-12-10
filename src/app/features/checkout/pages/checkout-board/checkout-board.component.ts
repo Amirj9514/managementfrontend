@@ -19,6 +19,7 @@ import { TranslationService } from '../../../../core/i18n/translation.service';
 import type { BranchListRow } from '../../../../core/models/branch-admin.model';
 import { BOOKING_STATUS_SEVERITY } from '../../../../core/models/booking.model';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
+import { StayPillsComponent } from '../../../../shared/stay-pills/stay-pills.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../../shared/status-badge/status-badge.component';
 import { BOOKINGS_DICTIONARY } from '../../../bookings/bookings.dictionary';
@@ -28,13 +29,16 @@ import { BranchesApiService } from '../../../branches/services/branches-api.serv
 import { CHECKOUT_DICTIONARY } from '../../checkout.dictionary';
 import { CheckoutApiService, type CheckoutUnitRow } from '../../services/checkout-api.service';
 
-type BoardTab = 'all' | 'arrivals' | 'checkedOut' | 'cancelled';
+type BoardTab = 'all' | 'arrivals' | 'checkedOut' | 'cancelled' | 'family' | 'partial';
 
 const TAB_STATUS: Record<BoardTab, string> = {
   all: 'reserved,checked_in,checked_out,cancelled,no_show',
   arrivals: 'reserved',
   checkedOut: 'checked_out',
   cancelled: 'cancelled,no_show',
+  // The Family / Partial pills look across every status.
+  family: 'reserved,checked_in,checked_out',
+  partial: 'reserved,checked_in,checked_out',
 };
 
 /**
@@ -60,6 +64,7 @@ const TAB_STATUS: Record<BoardTab, string> = {
     EmptyStateComponent,
     StatusBadgeComponent,
     Tooltip,
+    StayPillsComponent,
     TranslatePipe,
   ],
   templateUrl: './checkout-board.component.html',
@@ -87,6 +92,8 @@ export class CheckoutBoardComponent {
     { label: this.i18n.t('checkout.tab.arrivals'), value: 'arrivals' as BoardTab },
     { label: this.i18n.t('checkout.tab.checkedOut'), value: 'checkedOut' as BoardTab },
     { label: this.i18n.t('checkout.tab.cancelled'), value: 'cancelled' as BoardTab },
+    { label: this.i18n.t('checkout.tab.family'), value: 'family' as BoardTab },
+    { label: this.i18n.t('checkout.tab.partial'), value: 'partial' as BoardTab },
   ]);
 
   readonly branches = signal<BranchListRow[]>([]);
@@ -162,6 +169,8 @@ export class CheckoutBoardComponent {
           branchId,
           status: TAB_STATUS[this.tab()],
           bookingNumber: this.search().trim() || undefined,
+          family: this.tab() === 'family' || undefined,
+          shared: this.tab() === 'partial' || undefined,
         },
         this.page(),
         this.pageSize(),

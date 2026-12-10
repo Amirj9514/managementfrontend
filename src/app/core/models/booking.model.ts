@@ -33,6 +33,8 @@ export interface BookingUnitRow {
   status: BookingStatus;
   occupancy: BookingOccupancy;
   guestIds: string[];
+  /** Private room taken only in part (shared with other parties) — shown as "Partial". */
+  shared?: boolean;
   transferHistory?: BookingUnitTransfer[];
 }
 
@@ -58,7 +60,12 @@ export interface BookingRow {
   /** Who authorized the stay services (required when services are selected). */
   allowedBy?: string;
   notes?: string;
+  /** A family stay — shown as a "Family" pill. */
+  isFamily?: boolean;
   referenceBy?: string;
+  /** Waqf-e-Zindagi guests are identified by a Hadeeqa number instead of documents. */
+  guestCategory?: BookingGuestCategory;
+  hadeeqaNumber?: string;
   companions?: BookingCompanion[];
   documents?: BookingDocument[];
   createdByUserId?: string | null;
@@ -72,7 +79,11 @@ export interface BookingRow {
   checkInDate?: string | null;
   expectedCheckOut?: string | null;
   guestCount?: number;
+  /** List-only: any room on this booking is a shared (partial) stay. */
+  hasShared?: boolean;
 }
+
+export type BookingGuestCategory = 'common' | 'waqf';
 
 export type CompanionIdType = 'cnic' | 'passport';
 
@@ -119,6 +130,8 @@ export interface BookingLineRequest {
   checkInDate: string;
   expectedCheckOut: string;
   occupancy: BookingOccupancy;
+  /** Take only part of the room so other parties can share it (private rooms only). */
+  shared?: boolean;
   guestIds: string[];
 }
 
@@ -133,6 +146,10 @@ export interface BookingCreateRequest {
   notes?: string;
   referenceBy?: string;
   companions?: BookingCompanion[];
+  /** A family stay. */
+  isFamily?: boolean;
+  guestCategory?: BookingGuestCategory;
+  hadeeqaNumber?: string;
   lines: BookingLineRequest[];
   checkInNow?: boolean;
 }

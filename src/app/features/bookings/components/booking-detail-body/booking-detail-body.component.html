@@ -10,6 +10,14 @@
     </div>
   </div>
 
+  @if (d.booking.guestCategory === 'waqf') {
+    <div class="reference-line">
+      <i class="pi pi-id-card"></i>
+      <span class="reference-line__label">{{ 'bookings.category.waqf' | translate }} · {{ 'bookings.hadeeqaNumber' | translate }}:</span>
+      <span class="reference-line__value">{{ d.booking.hadeeqaNumber || '—' }}</span>
+    </div>
+  }
+
   @if (d.booking.referenceBy) {
     <div class="reference-line">
       <i class="pi pi-user-plus"></i>

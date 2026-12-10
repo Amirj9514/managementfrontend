@@ -6,6 +6,8 @@ export const CHECKOUT_DICTIONARY: Record<string, DictionaryEntry> = {
     en: 'Every stay you are allowed to see — check guests in when they arrive and out when they leave.',
     ur: 'ہر وہ قیام جو آپ دیکھ سکتے ہیں — مہمانوں کے آنے پر چیک ان اور جانے پر چیک آؤٹ کریں۔',
   },
+  'checkout.tab.family': { en: 'Family', ur: 'فیملی' },
+  'checkout.tab.partial': { en: 'Partial', ur: 'جزوی' },
   'checkout.tab.all': { en: 'All', ur: 'سب' },
   'checkout.tab.cancelled': { en: 'Cancelled', ur: 'منسوخ' },
   'checkout.emptyCancelledTitle': { en: 'No cancelled stays', ur: 'کوئی منسوخ قیام نہیں' },

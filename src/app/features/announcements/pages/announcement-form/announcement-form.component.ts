@@ -117,7 +117,7 @@ export class AnnouncementFormComponent {
   });
   readonly priorityOptions = computed(() => {
     this.i18n.currentLang();
-    return (['normal', 'important'] as AnnouncementPriority[]).map((p) => ({
+    return (['normal', 'important', 'janaza'] as AnnouncementPriority[]).map((p) => ({
       value: p,
       label: this.i18n.t('announcements.form.priority.' + p),
     }));
@@ -132,6 +132,7 @@ export class AnnouncementFormComponent {
       title: (v.title ?? '').trim(),
       body: (v.body ?? '').trim(),
       important: v.priority === 'important',
+      janaza: v.priority === 'janaza',
       roles: (v.roles ?? []) as string[],
     };
   });
@@ -181,6 +182,43 @@ export class AnnouncementFormComponent {
     const current = control.value ?? [];
     control.setValue(current.includes(role) ? current.filter((r) => r !== role) : [...current, role]);
     control.markAsTouched();
+  }
+
+  /** Quick audience presets above the role cards. */
+  readonly presets = computed(() => {
+    this.i18n.currentLang();
+    const mk = (key: string, roles: readonly string[]) => ({
+      key,
+      roles,
+      label: this.i18n.t('announcements.form.preset.' + key),
+    });
+    return [
+      mk('everyone', USER_ROLES),
+      mk('management', ['super_admin', 'admin', 'branch_admin', 'building_admin', 'booking_admin', 'employee_admin']),
+      mk('frontline', ['front_desk', 'housekeeping', 'staff']),
+    ];
+  });
+  readonly totalRoles = USER_ROLES.length;
+  readonly roleIcons: Record<string, string> = {
+    super_admin: 'pi-crown',
+    admin: 'pi-shield',
+    branch_admin: 'pi-sitemap',
+    building_admin: 'pi-building',
+    booking_admin: 'pi-calendar',
+    employee_admin: 'pi-id-card',
+    front_desk: 'pi-desktop',
+    housekeeping: 'pi-sparkles',
+    staff: 'pi-user',
+  };
+
+  isPresetOn(roles: readonly string[]): boolean {
+    const cur = this.formValue().roles ?? [];
+    return cur.length === roles.length && roles.every((r) => cur.includes(r));
+  }
+
+  applyPreset(roles: readonly string[]): void {
+    this.form.controls.roles.setValue([...roles]);
+    this.form.controls.roles.markAsTouched();
   }
 
   selectAllRoles(): void {

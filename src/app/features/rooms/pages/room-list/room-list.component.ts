@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, Validators, type ValidationErrors } from '@angular/forms';
@@ -36,7 +37,8 @@ import { BuildingsApiService } from '../../../property/services/buildings-api.se
 import { FloorsApiService } from '../../../property/services/floors-api.service';
 import { ROOMS_DICTIONARY } from '../../rooms.dictionary';
 import { RoomTypesApiService } from '../../services/room-types-api.service';
-import { RoomsApiService } from '../../services/rooms-api.service';
+import { RoomsApiService, type RoomOccupants } from '../../services/rooms-api.service';
+import { StayPillsComponent } from '../../../../shared/stay-pills/stay-pills.component';
 
 type ViewMode = 'grid' | 'table';
 const VIEW_KEY = 'rooms.view';
@@ -92,6 +94,8 @@ function capacityValidator(g: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-room-list',
   imports: [
+    DatePipe,
+    StayPillsComponent,
     FormsModule,
     ReactiveFormsModule,
     TableModule,
@@ -148,7 +152,8 @@ export class RoomListComponent {
   readonly branchId = signal<string | undefined>(undefined);
   readonly buildingId = signal<string | null>(null);
   readonly floorId = signal<string | null>(null);
-  readonly statusFilter = signal<UnitStatus | null>(null);
+  /** A real status, or 'partial' = rooms with shared guests checked in (not occupied, not empty). */
+  readonly statusFilter = signal<UnitStatus | 'partial' | null>(null);
   readonly search = signal('');
   readonly view = signal<ViewMode>(this.loadView());
   private readonly search$ = new Subject<string>();
@@ -215,10 +220,11 @@ export class RoomListComponent {
   readonly selectedBuildingName = computed(() => this.buildingName(this.buildingId()));
 
   readonly counts = computed(() => {
-    const c: Record<UnitStatus | 'all', number> = { all: 0, available: 0, occupied: 0, cleaning: 0, maintenance: 0 };
+    const c: Record<UnitStatus | 'all' | 'partial', number> = { all: 0, partial: 0, available: 0, occupied: 0, cleaning: 0, maintenance: 0 };
     for (const r of this.scoped()) {
       c.all++;
       c[r.status]++;
+      if (r.partiallyOccupied) c.partial++;
     }
     return c;
   });
@@ -226,7 +232,7 @@ export class RoomListComponent {
   readonly filtered = computed(() => {
     const st = this.statusFilter();
     return this.scoped()
-      .filter((r) => !st || r.status === st)
+      .filter((r) => !st || (st === 'partial' ? !!r.partiallyOccupied : r.status === st))
       .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
   });
 
@@ -532,6 +538,32 @@ export class RoomListComponent {
   openView(row: PrivateRoomRow): void {
     this.viewTarget.set(row);
     this.viewVisible.set(true);
+    this.loadOccupants(row._id);
+  }
+
+  /** Who is in / booked into the room being viewed (the parties sharing it, for a shared room). */
+  readonly occupants = signal<RoomOccupants | null>(null);
+  readonly occupantsLoading = signal(false);
+  readonly occupantsFull = computed(() => {
+    const o = this.occupants();
+    return !!o && o.inHouseGuests > 0 && o.inHouseGuests >= o.capacity;
+  });
+  readonly occupantsPct = computed(() => {
+    const o = this.occupants();
+    return o && o.capacity ? Math.min(100, Math.round((o.inHouseGuests / o.capacity) * 100)) : 0;
+  });
+
+  private loadOccupants(roomId: string): void {
+    this.occupants.set(null);
+    this.occupantsLoading.set(true);
+    this.roomsApi.occupants(roomId).subscribe({
+      next: (o) => {
+        // Ignore a slow response for a room the user has since closed or switched away from.
+        if (this.viewTarget()?._id === roomId) this.occupants.set(o);
+        this.occupantsLoading.set(false);
+      },
+      error: () => this.occupantsLoading.set(false),
+    });
   }
 
   editFromView(): void {
@@ -682,8 +714,39 @@ export class RoomListComponent {
     menu.toggle(event);
   }
 
+  /** Status change flow: a booked room is locked until its checkout date has passed (explained in an
+   *  info dialog); otherwise the change is confirmed first. */
   quickSetStatus(row: PrivateRoomRow, status: UnitStatus): void {
     if (this.busyId()) return;
+    this.busyId.set(row._id);
+    this.roomsApi.occupants(row._id).subscribe({
+      next: (occ) => {
+        this.busyId.set(null);
+        if (occ.items.length > 0) {
+          const last = occ.items.reduce((m, i) => (i.expectedCheckOut > m ? i.expectedCheckOut : m), occ.items[0].expectedCheckOut);
+          const numbers = occ.items.map((i) => i.bookingNumber).filter(Boolean).join(', ');
+          this.confirmation.confirm({
+            header: this.i18n.t('rooms.statusLockedHeader'),
+            message: this.i18n.t('rooms.statusLockedMessage', { code: row.code, date: last.slice(0, 10), bookings: numbers || '—' }),
+            variant: 'info',
+            acceptLabel: this.i18n.t('common.close'),
+            rejectVisible: false,
+            defaultFocus: 'accept',
+          });
+          return;
+        }
+        this.confirmation.confirm({
+          header: this.i18n.t('rooms.confirmStatusHeader'),
+          message: this.i18n.t('rooms.confirmStatusMessage', { code: row.code, status: this.i18n.t(this.statusKey(status)) }),
+          variant: 'warning',
+          accept: () => this.applyStatus(row, status),
+        });
+      },
+      error: () => this.busyId.set(null),
+    });
+  }
+
+  private applyStatus(row: PrivateRoomRow, status: UnitStatus): void {
     this.busyId.set(row._id);
     this.roomsApi.setStatus(row._id, status).subscribe({
       next: () => {

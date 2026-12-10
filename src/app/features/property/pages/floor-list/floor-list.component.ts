@@ -1,4 +1,4 @@
-import { DatePipe, NgIf } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,7 +22,6 @@ import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Toolbar } from 'primeng/toolbar';
 import { Select } from 'primeng/select';
-import { Ripple } from 'primeng/ripple';
 
 import { BuildingListRow } from '../../../../core/models/building-admin.model';
 import {
@@ -48,7 +47,6 @@ import { FloorsApiService } from '../../services/floors-api.service';
   standalone: true,
   imports: [
     DatePipe,
-    NgIf,
     FormsModule,
     ReactiveFormsModule,
     TableModule,
@@ -63,7 +61,6 @@ import { FloorsApiService } from '../../services/floors-api.service';
     Tag,
     Menu,
     NgIcon,
-    Ripple,
     Select,
     TableSkeletonComponent,
     FieldErrorComponent,

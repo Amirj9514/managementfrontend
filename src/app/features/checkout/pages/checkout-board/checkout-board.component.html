@@ -105,6 +105,7 @@
               <small class="text-color-secondary">
                 {{ (row.unitType === 'public_hall' ? 'common.hall' : 'common.room') | translate }}
               </small>
+              <app-stay-pills [family]="row.isFamily" [partial]="row.shared" />
             </div>
           </td>
           <td>

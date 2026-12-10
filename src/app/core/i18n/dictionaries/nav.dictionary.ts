@@ -20,6 +20,7 @@ export const NAV_DICTIONARY: Record<string, DictionaryEntry> = {
   'nav.branches': { en: 'Branches', ur: 'برانچیں' },
   'nav.rooms': { en: 'Rooms', ur: 'کمرے' },
   'nav.halls': { en: 'Halls', ur: 'ہال' },
+  'nav.tabarak': { en: 'Tabarak', ur: 'تبرک' },
   'nav.amenities': { en: 'Amenities', ur: 'سہولیات' },
   'nav.hr': { en: 'HR', ur: 'ایچ آر' },
   'nav.users': { en: 'Users', ur: 'صارفین' },

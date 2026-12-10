@@ -96,23 +96,39 @@
           </span>
         </header>
 
-        <div class="pills" role="group" [attr.aria-label]="'announcements.form.roles' | translate">
+        <div class="presets" role="group" [attr.aria-label]="'announcements.form.quickPick' | translate">
+          <span class="presets__label">{{ 'announcements.form.quickPick' | translate }}</span>
+          @for (p of presets(); track p.key) {
+            <button type="button" class="preset" [class.preset--on]="isPresetOn(p.roles)" (click)="applyPreset(p.roles)">{{ p.label }}</button>
+          }
+        </div>
+
+        <div class="role-grid" role="group" [attr.aria-label]="'announcements.form.roles' | translate">
           @for (o of roleOptions(); track o.value) {
             <button
               type="button"
-              class="pill"
-              [class.pill--on]="isRoleOn(o.value)"
+              class="role"
+              [class.role--on]="isRoleOn(o.value)"
               [attr.aria-pressed]="isRoleOn(o.value)"
               (click)="toggleRole(o.value)"
             >
-              <i class="pi" [class.pi-check]="isRoleOn(o.value)" [class.pi-plus]="!isRoleOn(o.value)"></i>
-              {{ o.label }}
+              <span class="role__icon"><i [class]="'pi ' + roleIcons[o.value]"></i></span>
+              <span class="role__label">{{ o.label }}</span>
+              <span class="role__check"><i class="pi pi-check"></i></span>
             </button>
           }
         </div>
-        @if (rolesInvalid) {
-          <small class="field-error">{{ 'announcements.form.rolesRequired' | translate }}</small>
-        }
+
+        <div class="audience-status" [class.audience-status--empty]="selectedRoleCount() === 0" [class.audience-status--error]="rolesInvalid" role="status">
+          @if (selectedRoleCount() === 0) {
+            <i class="pi pi-exclamation-triangle"></i>
+            <span>{{ (rolesInvalid ? 'announcements.form.rolesRequired' : 'announcements.form.noAudience') | translate }}</span>
+          } @else {
+            <i class="pi pi-eye"></i>
+            <span>{{ 'announcements.form.visibleTo' | translate: { count: selectedRoleCount(), total: totalRoles } }}</span>
+          }
+        </div>
+        <p class="audience-note"><i class="pi pi-info-circle"></i> {{ 'announcements.form.adminsSeeAll' | translate }}</p>
       </section>
 
       <!-- 3 · Schedule -->
@@ -258,12 +274,15 @@
     <aside class="composer__preview">
       <div class="preview-label"><i class="pi pi-eye"></i> {{ 'announcements.form.preview' | translate }}</div>
       @if (preview().title || preview().body) {
-        <article class="preview-card" [class.preview-card--important]="preview().important">
+        <article class="preview-card" [class.preview-card--important]="preview().important" [class.preview-card--janaza]="preview().janaza">
           <header>
             <h3>{{ preview().title || '…' }}</h3>
             <span class="preview-card__tags">
               @if (preview().important) {
                 <p-tag [value]="'announcements.badge.important' | translate" severity="warn" [rounded]="true" />
+              }
+              @if (preview().janaza) {
+                <span class="janaza-tag"><i class="pi pi-moon"></i> {{ 'announcements.badge.janaza' | translate }}</span>
               }
               <p-tag [value]="'announcements.badge.new' | translate" severity="danger" [rounded]="true" />
             </span>

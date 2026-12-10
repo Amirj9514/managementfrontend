@@ -20,6 +20,28 @@ export interface RoomListFilter {
   expectedCheckOut?: string;
 }
 
+/** One party in (or booked into) a room — for a shared room, the list of who is sharing it. */
+export interface RoomOccupant {
+  lineId: string;
+  bookingId: string;
+  bookingNumber: string | null;
+  isFamily: boolean;
+  shared: boolean;
+  status: 'reserved' | 'checked_in';
+  primaryGuestName: string | null;
+  primaryGuestPhone: string | null;
+  guests: number;
+  checkInDate: string;
+  expectedCheckOut: string;
+}
+
+export interface RoomOccupants {
+  capacity: number;
+  /** Head count of parties currently checked in. */
+  inHouseGuests: number;
+  items: RoomOccupant[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class RoomsApiService {
   private readonly api = inject(ApiClientService);
@@ -34,6 +56,10 @@ export class RoomsApiService {
     if (filter.checkInDate) params = params.set('checkInDate', filter.checkInDate);
     if (filter.expectedCheckOut) params = params.set('expectedCheckOut', filter.expectedCheckOut);
     return this.api.getPaginatedList<PrivateRoomRow>('private-rooms', params);
+  }
+
+  occupants(id: string): Observable<RoomOccupants> {
+    return this.api.get<RoomOccupants>(`private-rooms/${id}/occupants`);
   }
 
   getById(id: string): Observable<PrivateRoomRow> {

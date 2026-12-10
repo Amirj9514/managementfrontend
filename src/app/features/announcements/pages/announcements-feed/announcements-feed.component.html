@@ -47,6 +47,7 @@
         role="button"
         [class.card--unread]="!a.viewed"
         [class.card--important]="a.priority === 'important'"
+        [class.card--janaza]="a.priority === 'janaza'"
         [attr.aria-label]="a.title"
         (click)="open(a)"
         (keydown.enter)="open(a)"
@@ -60,12 +61,15 @@
             }
           } @else {
             <span class="card__art" aria-hidden="true">
-              <i class="pi" [class.pi-exclamation-circle]="a.priority === 'important'" [class.pi-megaphone]="a.priority !== 'important'"></i>
+              <i [class]="'pi ' + icons[a.priority]"></i>
             </span>
           }
           <div class="card__tags">
             @if (a.priority === 'important') {
               <span class="tag tag--important"><i class="pi pi-exclamation-circle"></i> {{ 'announcements.badge.important' | translate }}</span>
+            }
+            @if (a.priority === 'janaza') {
+              <span class="tag tag--janaza"><i class="pi pi-moon"></i> {{ 'announcements.badge.janaza' | translate }}</span>
             }
             @if (!a.viewed) {
               <span class="tag tag--new">{{ 'announcements.badge.new' | translate }}</span>

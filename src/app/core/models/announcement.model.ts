@@ -1,4 +1,14 @@
-export type AnnouncementPriority = 'normal' | 'important';
+/** 'janaza' = funeral notice — shown in its own colour so it stands out from ordinary notices. */
+export type AnnouncementPriority = 'normal' | 'important' | 'janaza';
+
+export const ANNOUNCEMENT_PRIORITY_ICON: Record<AnnouncementPriority, string> = {
+  normal: 'pi-megaphone',
+  important: 'pi-exclamation-circle',
+  janaza: 'pi-moon',
+};
+
+/** Janaza first, then important, then the rest — used where unread items are stacked. */
+export const ANNOUNCEMENT_PRIORITY_RANK: Record<AnnouncementPriority, number> = { janaza: 0, important: 1, normal: 2 };
 export type AnnouncementStatus = 'scheduled' | 'active' | 'expired';
 
 export interface AnnouncementImage {
@@ -37,6 +47,8 @@ export interface MyAnnouncementsPayload {
 
 /** Admin list row: audience size and how many have viewed it. */
 export interface ManagedAnnouncement extends Announcement {
+  /** Who posted it (name, else email). */
+  createdByName?: string | null;
   status: AnnouncementStatus;
   targetCount: number;
   viewedCount: number;
@@ -93,3 +105,6 @@ export const ANNOUNCEMENT_LIMITS = {
 } as const;
 
 export const ANNOUNCEMENT_ADMIN_ROLES = ['super_admin', 'admin'] as const;
+
+/** Holding this lets a non-admin post announcements (and manage only their own). Admins always can. */
+export const ANNOUNCEMENT_CREATE_PERMISSION = 'announcements.create';

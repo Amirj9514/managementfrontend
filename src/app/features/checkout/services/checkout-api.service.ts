@@ -13,6 +13,8 @@ export interface CheckoutUnitRow extends BookingUnitRow {
   primaryGuestName: string | null;
   primaryGuestPhone: string | null;
   unitCode: string | null;
+  /** The booking is a family stay. */
+  isFamily?: boolean;
 }
 
 export interface CheckoutUnitFilter {
@@ -20,6 +22,10 @@ export interface CheckoutUnitFilter {
   /** One or more of reserved (awaiting check-in), checked_in (in-house), checked_out — comma separated. */
   status: string;
   bookingNumber?: string;
+  /** Only family bookings. */
+  family?: boolean;
+  /** Only shared (partial) room stays. */
+  shared?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +39,8 @@ export class CheckoutApiService {
       .set('branchId', filter.branchId)
       .set('status', filter.status);
     if (filter.bookingNumber) params = params.set('bookingNumber', filter.bookingNumber);
+    if (filter.family) params = params.set('family', 'true');
+    if (filter.shared) params = params.set('shared', 'true');
     return this.api.getPaginatedList<CheckoutUnitRow>('booking-units', params);
   }
 }

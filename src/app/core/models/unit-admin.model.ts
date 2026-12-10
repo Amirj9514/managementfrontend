@@ -32,7 +32,18 @@ export interface PrivateRoomRow {
   deletedAt?: string | null;
   /** Present only when the list was queried with checkInDate/expectedCheckOut. */
   availableForRange?: boolean;
-  unavailableReason?: 'booked' | UnitStatus | null;
+  unavailableReason?: 'booked' | 'partial' | UnitStatus | null;
+  /** Guests of shared (partial) stays checked in right now. The room is not "occupied" — it is partially occupied. */
+  sharedGuests?: number;
+  /** Some shared guests are in (live, or for the queried dates) and spots remain. */
+  partiallyOccupied?: boolean;
+  /** Date-range queries: the room can still take a shared stay, with this many spots left. */
+  canShare?: boolean;
+  remainingCapacity?: number;
+  /** Date-range queries: guests already sharing the room at its busiest moment. */
+  rangeSharedGuests?: number;
+  /** Date-range queries: shared capacity is used up (more can still be added, with a warning). */
+  shareFull?: boolean;
 }
 
 export interface PrivateRoomCreateRequest {

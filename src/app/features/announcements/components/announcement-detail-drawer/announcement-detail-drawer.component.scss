@@ -25,6 +25,11 @@
       color: #b45309;
     }
 
+    &--janaza {
+      background: #047857;
+      color: #fff;
+    }
+
     &--new {
       background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
       color: var(--p-primary-color);
@@ -64,6 +69,11 @@
     line-height: 1.3;
     font-weight: 700;
     overflow-wrap: anywhere;
+  }
+
+  &__title--janaza {
+    padding-inline-start: 0.75rem;
+    border-inline-start: 4px solid #047857;
   }
 
   &__facts {

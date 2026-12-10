@@ -81,6 +81,12 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         permissions: ['halls.view'],
       },
       {
+        label: 'nav.tabarak',
+        routerLink: '/tabarak',
+        icon: 'lucideUtensils',
+        permissions: ['tabarak.view'],
+      },
+      {
         label: 'nav.amenities',
         routerLink: '/amenities',
         icon: 'lucideTag',

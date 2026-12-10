@@ -20,6 +20,7 @@ import {
 import { BranchesApiService } from '../../../branches/services/branches-api.service';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/page-header/page-header.component';
+import { StayPillsComponent } from '../../../../shared/stay-pills/stay-pills.component';
 import { StatusBadgeComponent } from '../../../../shared/status-badge/status-badge.component';
 import { CanDirective } from '../../../../core/directives/can.directive';
 import { MessageService } from 'primeng/api';
@@ -63,6 +64,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 @Component({
   selector: 'app-booking-list',
   imports: [
+    StayPillsComponent,
     DatePipe,
     FormsModule,
     TableModule,

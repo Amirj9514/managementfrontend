@@ -408,6 +408,11 @@
     border-inline-start-color: var(--p-orange-500, #f59e0b);
   }
 
+  &--janaza {
+    border-inline-start-color: #047857;
+    background: color-mix(in srgb, #047857 5%, var(--p-content-background));
+  }
+
   header {
     display: flex;
     align-items: flex-start;
@@ -479,4 +484,173 @@
   border: 1px solid var(--p-content-border-color);
   font-size: 0.72rem;
   white-space: nowrap;
+}
+
+.janaza-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fff;
+  background: #047857;
+}
+
+// ---- audience picker
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+
+  &__label {
+    margin-inline-end: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.preset {
+  padding: 0.3rem 0.8rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+  }
+
+  &--on {
+    border-style: solid;
+    border-color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  }
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.role {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 12px;
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+
+  &__icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9px;
+    font-size: 0.9rem;
+    color: var(--p-text-muted-color);
+    background: var(--p-content-hover-background);
+    transition: all 0.15s ease;
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__check {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--p-content-border-color);
+    font-size: 0.6rem;
+    color: transparent;
+    transition: all 0.15s ease;
+  }
+
+  &:hover {
+    border-color: var(--p-primary-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+
+  &--on {
+    border-color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background));
+    box-shadow: 0 0 0 1px var(--p-primary-color);
+  }
+
+  &--on &__icon {
+    color: var(--p-primary-contrast-color);
+    background: var(--p-primary-color);
+  }
+
+  &--on &__check {
+    color: var(--p-primary-contrast-color);
+    background: var(--p-primary-color);
+    border-color: var(--p-primary-color);
+  }
+}
+
+.audience-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #15803d;
+  background: color-mix(in srgb, #22c55e 10%, transparent);
+
+  &--empty {
+    color: #b45309;
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
+  }
+
+  &--error {
+    color: var(--p-red-600, #dc2626);
+    background: color-mix(in srgb, #ef4444 10%, transparent);
+    font-weight: 600;
+  }
+}
+
+.audience-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
 }

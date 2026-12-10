@@ -44,7 +44,7 @@ export interface GuestSearchParams {
 
 export interface GuestPayload {
   fullName: string;
-  cnic: string;
+  cnic?: string;
   email?: string;
   phone?: string;
   address?: string;

@@ -1,4 +1,4 @@
-<app-page-header [title]="'announcements.manage.title' | translate" [subtitle]="'announcements.manage.subtitle' | translate">
+<app-page-header [title]="'announcements.manage.title' | translate" [subtitle]="(seesAll() ? 'announcements.manage.subtitle' : 'announcements.manage.mineSubtitle') | translate">
   <div actions>
     <p-button type="button" icon="pi pi-plus" [label]="'announcements.new' | translate" (onClick)="goNew()" />
   </div>
@@ -95,13 +95,16 @@
           <!-- Announcement -->
           <td>
             <div class="title-cell">
-              <span class="badge" [class.badge--important]="row.priority === 'important'">
-                <i class="pi" [class.pi-exclamation-circle]="row.priority === 'important'" [class.pi-megaphone]="row.priority !== 'important'"></i>
+              <span class="badge" [class.badge--important]="row.priority === 'important'" [class.badge--janaza]="row.priority === 'janaza'">
+                <i [class]="'pi ' + priorityIcon(row)"></i>
               </span>
               <div class="title-cell__text">
                 <button type="button" class="title-link" (click)="view(row)">{{ row.title }}</button>
                 <span class="excerpt">{{ excerpt(row) }}</span>
                 <span class="meta">
+                  @if (row.priority === 'janaza') {
+                    <span class="meta__janaza">{{ 'announcements.badge.janaza' | translate }}</span>
+                  }
                   @if (row.priority === 'important') {
                     <span class="meta__important">{{ 'announcements.badge.important' | translate }}</span>
                   }
@@ -109,6 +112,9 @@
                     <span><i class="pi pi-image"></i> {{ row.images.length }}</span>
                   }
                   <span>{{ row.createdAt | date: 'd MMM y' }}</span>
+                  @if (seesAll() && row.createdByName) {
+                    <span><i class="pi pi-user"></i> {{ row.createdByName }}</span>
+                  }
                 </span>
               </div>
             </div>

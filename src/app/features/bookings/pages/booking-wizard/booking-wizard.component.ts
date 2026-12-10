@@ -27,6 +27,7 @@ import { Textarea } from 'primeng/textarea';
 import type { BranchListRow } from '../../../../core/models/branch-admin.model';
 import type {
   BookingAccommodationType,
+  BookingGuestCategory,
   BookingCompanion,
   BookingDocument,
   CompanionIdType,
@@ -74,7 +75,11 @@ interface WizardUnit {
    *  date-range/capacity checks) — drives the status badge's color. */
   status: UnitStatus;
   statusLabel: string;
-  statusSeverity: 'success' | 'info' | 'warn' | 'danger';
+  statusSeverity: 'success' | 'info' | 'warn' | 'danger' | 'partial';
+  /** Selectable, but worth a heads-up — e.g. a shared room whose capacity is already used up. */
+  warning?: string;
+  /** Other (shared) guests already hold part of this room for the dates — "partially occupied". */
+  partial: boolean;
   typeLabel: string;
   locationLabel: string;
   capacityText: string;
@@ -97,6 +102,8 @@ const STATUS_KEYS: Record<UnitStatus, string> = {
   cleaning: 'status.cleaning',
   maintenance: 'status.maintenance',
 };
+
+type StayMode = 'regular' | 'family' | 'shared';
 
 interface FilterOption {
   label: string;
@@ -214,6 +221,21 @@ export class BookingWizardComponent implements OnDestroy {
   readonly guest = signal<Guest | null>(null);
   readonly notes = signal('');
   readonly referenceBy = signal('');
+  /** Common guests upload documents; Waqf-e-Zindagi guests give a Hadeeqa number instead. */
+  readonly guestCategory = signal<BookingGuestCategory>('common');
+  readonly hadeeqaNumber = signal('');
+  readonly guestCategoryOptions = computed(() => [
+    { label: this.i18n.t('bookings.category.common'), value: 'common' as BookingGuestCategory },
+    { label: this.i18n.t('bookings.category.waqf'), value: 'waqf' as BookingGuestCategory },
+  ]);
+  readonly isWaqf = computed(() => this.guestCategory() === 'waqf');
+
+  onGuestCategoryChange(value: BookingGuestCategory | null): void {
+    if (!value) return;
+    this.guestCategory.set(value);
+    if (value === 'waqf') this.pendingDocuments.set([]);
+    else this.hadeeqaNumber.set('');
+  }
   readonly committingGuest = signal(false);
   /** After the user tries Next on step 1, show under-field errors for incomplete companions. */
   readonly step1Attempted = signal(false);
@@ -278,6 +300,31 @@ export class BookingWizardComponent implements OnDestroy {
   }
 
   readonly bookingType = signal<BookingAccommodationType>('room');
+  /** One choice only: a regular stay, a family stay, or a shared (partial) room. */
+  readonly stayMode = signal<StayMode>('regular');
+  readonly isFamily = computed(() => this.stayMode() === 'family');
+  readonly shareRoom = computed(() => this.stayMode() === 'shared');
+  /** Two choices only: a regular stay or a shared (partial) room. */
+  readonly stayModeOptions = computed(() => [
+    { value: 'regular' as StayMode, icon: 'pi-home', label: this.i18n.t('bookings.stayType.regular'), hint: this.i18n.t('bookings.stayType.regularHint') },
+    { value: 'shared' as StayMode, icon: 'pi-clone', label: this.i18n.t('bookings.share.title'), hint: this.i18n.t('bookings.share.hint') },
+  ]);
+
+  setStayMode(mode: StayMode): void {
+    if (mode === this.stayMode()) return;
+    this.stayMode.set(mode);
+    // Which rooms qualify changes with the mode, so a previous pick may no longer apply.
+    this.selectedUnitId.set(undefined);
+  }
+
+  onBookingTypeChange(type: BookingAccommodationType | null): void {
+    if (!type) return;
+    this.bookingType.set(type);
+    // Family / partial stays are for rooms only — public halls are always a regular booking.
+    if (type === 'hall') this.stayMode.set('regular');
+  }
+  /** Sharing only applies to rooms — a hall party always shares its hall by head count. */
+  readonly sharing = computed(() => this.bookingType() === 'room' && this.shareRoom());
   /** Hall stays only — which hall the party goes to (gents and ladies halls are separate). */
   readonly hallAudience = signal<'gents' | 'ladies'>('gents');
   readonly hallAudienceOptions = computed(() => [
@@ -309,7 +356,7 @@ export class BookingWizardComponent implements OnDestroy {
   readonly branchId = signal<string | undefined>(undefined);
   /** Midnight today — the floor for the check-in picker, computed once (the wizard is a
    *  single-sitting flow, so "today" doesn't need to be reactive). */
-  readonly minCheckInDate = (() => {
+  readonly todayStart = (() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
@@ -317,7 +364,10 @@ export class BookingWizardComponent implements OnDestroy {
   /** Staff only pick check-in + nights; the expected checkout sent to the backend is always
    *  derived (check-in + nights), so there's no separate checkout picker to keep in sync. */
   readonly nights = signal(1);
-  readonly checkInDate = signal<Date | null>(new Date(this.minCheckInDate));
+  /** Only admin / super_admin may pick a past check-in date; everyone else starts today. */
+  readonly canBackdate = computed(() => this.auth.hasAnyRole(['admin', 'super_admin']));
+  readonly checkInMinDate = computed<Date | null>(() => (this.canBackdate() ? null : this.todayStart));
+  readonly checkInDate = signal<Date | null>(new Date(this.todayStart));
   readonly checkOutDate = computed<Date | null>(() => {
     const checkIn = this.checkInDate();
     return checkIn ? addDays(checkIn, this.nights()) : null;
@@ -393,25 +443,53 @@ export class BookingWizardComponent implements OnDestroy {
    * Capacity is deliberately not checked. */
   readonly allUnits = computed<WizardUnit[]>(() => {
     if (this.bookingType() === 'room') {
+      const sharing = this.sharing();
+      const party = this.partySize();
       return this.roomResults().map((r) => {
-        const blocked = r.status !== 'available' || r.availableForRange === false;
+        const remaining = r.remainingCapacity ?? r.capacity.total;
+        const partial = !!r.partiallyOccupied;
+        let blocked: boolean;
+        let message: string | undefined;
+        let warning: string | undefined;
+        if (r.status !== 'available') {
+          blocked = true;
+          message = this.i18n.t(UNAVAILABLE_REASON_KEYS[r.status] ?? 'bookings.reason.unavailable');
+        } else if (sharing) {
+          // Sharing never blocks on head count: a full (or too-small) shared room only gets a warning,
+          // front desk decides. Only a room held whole by someone else is closed to sharing.
+          const canShare = r.canShare ?? r.availableForRange !== false;
+          blocked = !canShare;
+          if (!canShare) message = this.i18n.t('bookings.reason.booked');
+          else if (remaining === 0 && partial) {
+            warning = this.i18n.t('bookings.warning.shareFull', { taken: r.rangeSharedGuests ?? r.capacity.total, total: r.capacity.total });
+          } else if (remaining < party) {
+            warning = this.i18n.t('bookings.warning.shareShort', { remaining, needed: party });
+          }
+        } else {
+          blocked = r.availableForRange === false;
+          if (blocked) {
+            message = this.i18n.t(
+              partial
+                ? 'bookings.reason.partial'
+                : UNAVAILABLE_REASON_KEYS[r.unavailableReason ?? ''] ?? 'bookings.reason.unavailable',
+            );
+          }
+        }
         const level: UnitBlockLevel = blocked ? 'blocked' : 'available';
-        const message = blocked
-          ? this.i18n.t(
-              UNAVAILABLE_REASON_KEYS[r.unavailableReason ?? ''] ??
-                UNAVAILABLE_REASON_KEYS[r.status] ??
-                'bookings.reason.unavailable',
-            )
-          : undefined;
         return {
           id: r._id,
           code: r.code,
-          detail: this.i18n.t('bookings.capacityCount', { count: r.capacity.total }),
+          detail:
+            partial || sharing
+              ? this.i18n.t('bookings.spotsFree', { free: remaining, total: r.capacity.total })
+              : this.i18n.t('bookings.capacityCount', { count: r.capacity.total }),
           level,
           message,
+          warning,
           status: r.status,
-          statusLabel: this.i18n.t(STATUS_KEYS[r.status]),
-          statusSeverity: unitStatusSeverity(r.status),
+          partial,
+          statusLabel: partial ? this.i18n.t('bookings.status.partial') : this.i18n.t(STATUS_KEYS[r.status]),
+          statusSeverity: partial ? ('partial' as const) : unitStatusSeverity(r.status),
           typeLabel: this.roomTypeName(r.roomTypeId),
           locationLabel: this.locationLabel(r.buildingId, r.floorId),
           capacityText:
@@ -444,6 +522,7 @@ export class BookingWizardComponent implements OnDestroy {
           level,
           message,
           status: h.status,
+          partial: false,
           statusLabel: this.i18n.t(STATUS_KEYS[h.status]),
           statusSeverity: unitStatusSeverity(h.status),
           typeLabel:
@@ -704,6 +783,7 @@ export class BookingWizardComponent implements OnDestroy {
     const guestReady = !!this.guest() || !!this.guestPicker()?.hasPendingGuestInput();
     if (!guestReady) missing.push(this.i18n.t('bookings.missing.guest'));
     if (this.companions().some((c) => !c.fullName.trim())) missing.push(this.i18n.t('bookings.missing.companionNames'));
+    if (this.isWaqf() && !this.hadeeqaNumber().trim()) missing.push(this.i18n.t('bookings.missing.hadeeqa'));
     return missing;
   });
 
@@ -814,6 +894,13 @@ export class BookingWizardComponent implements OnDestroy {
   selectUnit(unit: WizardUnit): void {
     if (!this.isSelectable(unit)) return;
     this.selectedUnitId.set(unit.id);
+    if (unit.warning) {
+      this.messages.add({
+        severity: 'warn',
+        summary: this.i18n.t('bookings.warning.capacityFull'),
+        detail: `${unit.code}: ${unit.warning}`,
+      });
+    }
   }
 
   private buildLine() {
@@ -827,6 +914,7 @@ export class BookingWizardComponent implements OnDestroy {
           ? { adults: this.adults(), children: this.children(), totalGuests: this.adults() + this.children() }
           : { partySize: this.partySize() },
       guestIds: [this.guest()!._id],
+      shared: this.sharing() ? true : undefined,
     };
   }
 
@@ -848,6 +936,9 @@ export class BookingWizardComponent implements OnDestroy {
         allowedBy: this.serviceIds().length ? this.allowedBy().trim() : undefined,
         notes: this.notes() || undefined,
         referenceBy: this.referenceBy().trim() || undefined,
+        guestCategory: this.guestCategory(),
+        hadeeqaNumber: this.isWaqf() ? this.hadeeqaNumber().trim() : undefined,
+        isFamily: (this.bookingType() === 'room' && this.isFamily()) || undefined,
         companions: this.companionsPayload(),
         lines: [this.buildLine()],
         checkInNow,

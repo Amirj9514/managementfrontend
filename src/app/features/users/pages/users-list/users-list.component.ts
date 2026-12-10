@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { NgIcon } from '@ng-icons/core';
 import {
   ChangeDetectionStrategy,
@@ -17,7 +16,6 @@ import { ConfirmService } from '../../../../core/services/confirm.service';
 import { Button } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { Drawer } from 'primeng/drawer';
-import { Dialog } from 'primeng/dialog';
 import { Fluid } from 'primeng/fluid';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
@@ -59,7 +57,6 @@ import { USERS_DICTIONARY } from '../../users.dictionary';
 @Component({
   selector: 'app-users-list',
   imports: [
-    DatePipe,
     FormsModule,
     ReactiveFormsModule,
     TableModule,
@@ -67,7 +64,6 @@ import { USERS_DICTIONARY } from '../../users.dictionary';
     EmptyStateComponent,
     Button,
     Paginator,
-    Dialog,
     Fluid,
     IconField,
     InputIcon,

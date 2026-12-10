@@ -74,6 +74,14 @@
     background: linear-gradient(135deg, #b45309, #f59e0b);
   }
 
+  &--janaza {
+    border-color: color-mix(in srgb, #047857 45%, var(--p-content-border-color));
+  }
+
+  &--janaza &__cover:not(:has(app-secure-image)) {
+    background: linear-gradient(135deg, #064e3b, #059669);
+  }
+
   &__art {
     position: absolute;
     inset: 0;
@@ -230,5 +238,10 @@
   &--new {
     color: #fff;
     background: #ef4444;
+  }
+
+  &--janaza {
+    color: #fff;
+    background: #047857;
   }
 }

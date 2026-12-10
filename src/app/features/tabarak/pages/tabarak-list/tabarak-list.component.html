@@ -1,0 +1,196 @@
+<app-page-header [title]="'nav.tabarak' | translate" [subtitle]="'tabarak.subtitle' | translate">
+  <p-button actions *appCan="'tabarak.report'" routerLink="/tabarak/report" [label]="'tabarak.reportBtn' | translate" icon="pi pi-chart-bar" severity="secondary" [outlined]="true" />
+  <p-button actions *appCan="'tabarak.create'" [label]="'tabarak.new' | translate" icon="pi pi-plus" (onClick)="openCreate()" />
+</app-page-header>
+
+<div class="tb-stats">
+  <div class="tb-stat"><strong>{{ total() }}</strong><small>{{ 'tabarak.totalRequests' | translate }}</small></div>
+</div>
+
+<div class="tb-toolbar">
+  <p-iconfield class="tb-toolbar__search">
+    <p-inputicon class="pi pi-search" />
+    <input pInputText type="search" autocomplete="off" [ngModel]="search()" (ngModelChange)="onSearch($event)"
+      [placeholder]="'tabarak.searchPlaceholder' | translate" [attr.aria-label]="'tabarak.searchPlaceholder' | translate" />
+  </p-iconfield>
+  <p-selectbutton [options]="originFilterOptions()" optionLabel="label" optionValue="value" [ngModel]="originFilter()"
+    (ngModelChange)="setOrigin($event ?? null)" [allowEmpty]="false" size="small" />
+  <p-select [options]="slotOptions()" optionLabel="label" optionValue="value" [ngModel]="slotFilter()"
+    (ngModelChange)="setSlot($event ?? null)" [showClear]="true" [placeholder]="'tabarak.timeSlot.all' | translate" styleClass="w-10rem" />
+  <p-datepicker selectionMode="range" [ngModel]="range()" (ngModelChange)="setRange($event)" [showIcon]="true"
+    [showButtonBar]="true" dateFormat="d M yy" [readonlyInput]="true" [placeholder]="'tabarak.date' | translate" appendTo="body" />
+  @if (hasFilters()) {
+    <p-button [label]="'common.clear' | translate" icon="pi pi-filter-slash" [text]="true" severity="secondary" size="small" (onClick)="clearFilters()" />
+  }
+</div>
+
+@if (loading() && rows().length === 0) {
+  <p-skeleton width="100%" height="16rem" borderRadius="16px" />
+} @else if (rows().length === 0) {
+  <app-empty-state icon="lucideUtensils" [title]="'tabarak.empty.title' | translate" [description]="'tabarak.empty.description' | translate" />
+} @else {
+  <p-table [value]="rows()" dataKey="_id" [rowHover]="true" [loading]="loading()" [tableStyle]="{ 'min-width': '56rem' }">
+    <ng-template #header>
+      <tr>
+        <th>{{ 'tabarak.date' | translate }}</th>
+        <th>{{ 'tabarak.timeSlot' | translate }}</th>
+        <th>{{ 'tabarak.recipientName' | translate }}</th>
+        <th>{{ 'tabarak.origin' | translate }}</th>
+        <th>{{ 'tabarak.location' | translate }}</th>
+        <th>{{ 'tabarak.phone' | translate }}</th>
+        <th class="tb-num">{{ 'tabarak.personsShort' | translate }}</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-r>
+      <tr>
+        <td class="tb-nowrap">{{ dayOf(r) }}</td>
+        <td><span class="tb-slot" [attr.data-slot]="r.timeSlot">{{ 'tabarak.timeSlot.' + r.timeSlot | translate }}</span></td>
+        <td>
+          <strong>{{ r.recipientName }}</strong>
+          @if (r.fatherName) { <small class="tb-sub">{{ 'tabarak.fatherName' | translate }}: {{ r.fatherName }}</small> }
+        </td>
+        <td><span class="tb-origin" [attr.data-origin]="r.origin">{{ 'tabarak.origin.' + r.origin | translate }}</span></td>
+        <td class="tb-loc">{{ locationOf(r) }}</td>
+        <td class="tb-nowrap">{{ r.phone || '—' }}</td>
+        <td class="tb-num"><strong>{{ r.persons }}</strong></td>
+        <td class="tb-actions">
+          <p-button *appCan="'tabarak.edit'" size="small" [text]="true" icon="pi pi-pencil" [attr.aria-label]="'common.edit' | translate" (onClick)="openEdit(r)" />
+          <p-button *appCan="'tabarak.delete'" size="small" [text]="true" severity="danger" icon="pi pi-trash" [attr.aria-label]="'common.delete' | translate" (onClick)="remove(r)" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  <p-paginator [first]="first()" [rows]="pageSize" [totalRecords]="total()" (onPageChange)="onPage($event)" [showCurrentPageReport]="false" />
+}
+
+<p-drawer
+  [visible]="formVisible()"
+  (visibleChange)="formVisible.set($event)"
+  position="right"
+  [style]="{ width: 'min(36rem, 100vw)' }"
+  styleClass="gl-drawer"
+>
+  <ng-template #header>
+    <div class="tf-title">
+      <span class="tf-title__icon"><i class="pi pi-heart"></i></span>
+      <div>
+        <strong>{{ (isEdit() ? 'tabarak.edit' : 'tabarak.new') | translate }}</strong>
+        <small>{{ 'tabarak.formHint' | translate }}</small>
+      </div>
+    </div>
+  </ng-template>
+
+  <form class="tf" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="tf__body">
+      <!-- city -->
+      <section class="tf-sec">
+        <h3 class="tf-sec__title"><i class="pi pi-map-marker"></i> {{ 'tabarak.origin' | translate }}</h3>
+        <div class="tf-cards tf-cards--2" role="radiogroup" [attr.aria-label]="'tabarak.origin' | translate">
+          @for (o of originCards; track o.value) {
+            <button type="button" class="tf-card" role="radio" [class.tf-card--on]="formOrigin() === o.value"
+              [attr.aria-checked]="formOrigin() === o.value" (click)="setFormOrigin(o.value)">
+              <span class="tf-card__icon"><i [class]="'pi ' + o.icon"></i></span>
+              <span class="tf-card__text"><strong>{{ o.label | translate }}</strong><small>{{ o.hint | translate }}</small></span>
+              <span class="tf-card__radio" aria-hidden="true"></span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- receiver -->
+      <section class="tf-sec">
+        <h3 class="tf-sec__title"><i class="pi pi-user"></i> {{ 'tabarak.receiverSection' | translate }}</h3>
+        <p-fluid>
+          <div class="tf-grid">
+            <div class="field tf-span">
+              <label for="t-name">{{ 'tabarak.recipientName' | translate }} <span class="tf-req">*</span></label>
+              <p-iconfield>
+                <p-inputicon class="pi pi-user" />
+                <input pInputText id="t-name" formControlName="recipientName" maxlength="120" autocomplete="off" />
+              </p-iconfield>
+              <app-field-error [control]="form.controls.recipientName" [label]="'tabarak.recipientName' | translate" />
+            </div>
+            <div class="field">
+              <label for="t-father">{{ 'tabarak.fatherName' | translate }}</label>
+              <p-iconfield>
+                <p-inputicon class="pi pi-user" />
+                <input pInputText id="t-father" formControlName="fatherName" maxlength="120" autocomplete="off" />
+              </p-iconfield>
+            </div>
+            <div class="field">
+              <label for="t-phone">{{ 'tabarak.phone' | translate }}</label>
+              <p-iconfield>
+                <p-inputicon class="pi pi-mobile" />
+                <input pInputText id="t-phone" type="tel" formControlName="phone" maxlength="40" autocomplete="off" placeholder="0300 1234567" />
+              </p-iconfield>
+            </div>
+          </div>
+        </p-fluid>
+      </section>
+
+      <!-- meal -->
+      <section class="tf-sec">
+        <h3 class="tf-sec__title"><i class="pi pi-clock"></i> {{ 'tabarak.mealSection' | translate }}</h3>
+        <div class="tf-cards tf-cards--3" role="radiogroup" [attr.aria-label]="'tabarak.timeSlot' | translate">
+          @for (s of slotCards; track s.value) {
+            <button type="button" class="tf-card tf-card--slot" role="radio" [attr.data-slot]="s.value"
+              [class.tf-card--on]="formSlot() === s.value" [attr.aria-checked]="formSlot() === s.value" (click)="setFormSlot(s.value)">
+              <span class="tf-card__icon"><i [class]="'pi ' + s.icon"></i></span>
+              <strong>{{ 'tabarak.timeSlot.' + s.value | translate }}</strong>
+            </button>
+          }
+        </div>
+        <p-fluid>
+          <div class="tf-grid tf-grid--mt">
+            <div class="field">
+              <label for="t-persons">{{ 'tabarak.persons' | translate }} <span class="tf-req">*</span></label>
+              <p-inputnumber inputId="t-persons" formControlName="persons" [min]="1" [max]="100000" [showButtons]="true"
+                buttonLayout="horizontal" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" inputStyleClass="text-center" />
+              <app-field-error [control]="form.controls.persons" [label]="'tabarak.persons' | translate" />
+            </div>
+            <div class="field">
+              <label for="t-date">{{ 'tabarak.date' | translate }} <span class="tf-req">*</span></label>
+              <p-datepicker inputId="t-date" formControlName="date" dateFormat="D, d M yy" [showIcon]="true" [readonlyInput]="true" appendTo="body" />
+            </div>
+          </div>
+        </p-fluid>
+      </section>
+
+      <!-- location -->
+      <section class="tf-sec">
+        <h3 class="tf-sec__title"><i class="pi pi-home"></i> {{ 'tabarak.location' | translate }}</h3>
+        <p-fluid>
+          @if (formOrigin() === 'rabwah') {
+            <div class="tf-grid">
+              <div class="field tf-span">
+                <label for="t-mohalla">{{ 'tabarak.mohalla' | translate }} <span class="tf-req">*</span></label>
+                <input pInputText id="t-mohalla" formControlName="mohalla" maxlength="120" autocomplete="off" />
+                <app-field-error [control]="form.controls.mohalla" [label]="'tabarak.mohalla' | translate" />
+              </div>
+              <div class="field">
+                <label for="t-gali">{{ 'tabarak.galiNumber' | translate }}</label>
+                <input pInputText id="t-gali" formControlName="galiNumber" maxlength="40" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t-house">{{ 'tabarak.houseNumber' | translate }}</label>
+                <input pInputText id="t-house" formControlName="houseNumber" maxlength="40" autocomplete="off" />
+              </div>
+            </div>
+          } @else {
+            <div class="field">
+              <label for="t-address">{{ 'tabarak.address' | translate }} <span class="tf-req">*</span></label>
+              <textarea pTextarea id="t-address" formControlName="address" rows="4" maxlength="500"></textarea>
+              <app-field-error [control]="form.controls.address" [label]="'tabarak.address' | translate" />
+            </div>
+          }
+        </p-fluid>
+      </section>
+    </div>
+
+    <footer class="tf__footer">
+      <p-button type="button" [label]="'common.cancel' | translate" [text]="true" severity="secondary" (onClick)="formVisible.set(false)" />
+      <p-button type="submit" [label]="(isEdit() ? 'common.saveChanges' : 'tabarak.createRequest') | translate" icon="pi pi-check" [loading]="saving()" />
+    </footer>
+  </form>
+</p-drawer>

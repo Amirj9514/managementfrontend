@@ -64,6 +64,9 @@
           <i class="rm-dot"></i> {{ statusKey(s) | translate }} <b>{{ counts()[s] }}</b>
         </button>
       }
+      <button type="button" class="rm-chip" data-status="partial" role="radio" [class.rm-chip--on]="statusFilter() === 'partial'" [attr.aria-checked]="statusFilter() === 'partial'" (click)="statusFilter.set(statusFilter() === 'partial' ? null : 'partial')">
+        <i class="rm-dot"></i> {{ 'rooms.statusPartial' | translate }} <b>{{ counts().partial }}</b>
+      </button>
       @if (hasFilters()) {
         <p-button type="button" [text]="true" size="small" icon="pi pi-filter-slash" [label]="'rooms.clearFilters' | translate" (onClick)="clearFilters()" />
       }
@@ -99,11 +102,14 @@
       }
       <div class="rm-grid">
         @for (r of g.rooms; track r._id) {
-          <article class="rc" [attr.data-status]="r.status" [class.rc--busy]="busyId() === r._id">
+          <article class="rc" [attr.data-status]="r.partiallyOccupied ? 'partial' : r.status" [class.rc--busy]="busyId() === r._id">
             <div class="rc__top">
               <button type="button" class="rc__code" (click)="openView(r)">{{ r.code }}</button>
               <button type="button" class="rc__status" [class.rc__status--static]="!canEdit() || r.status === 'occupied'" [attr.title]="(r.status === 'occupied' ? 'rooms.occupiedLocked' : canEdit() ? 'rooms.changeStatus' : '') | translate" (click)="statusMenu($event, r, rowMenu)">
-                <i class="rm-dot"></i> {{ statusKey(r.status) | translate }}
+                <i class="rm-dot"></i> {{ (r.partiallyOccupied ? 'rooms.statusPartial' : statusKey(r.status)) | translate }}
+                @if (r.partiallyOccupied) {
+                  <small class="rc__partial">{{ r.sharedGuests }}/{{ r.capacity.total }}</small>
+                }
                 @if (canEdit() && r.status !== 'occupied') {
                   <i class="pi pi-angle-down"></i>
                 }
@@ -160,8 +166,11 @@
             <span class="rm-count" [attr.title]="''">{{ amenitiesOf(r).length }}</span>
           </td>
           <td>
-            <button type="button" class="rc__status" [attr.data-status]="r.status" [class.rc__status--static]="!canEdit() || r.status === 'occupied'" (click)="statusMenu($event, r, rowMenu)">
-              <i class="rm-dot"></i> {{ statusKey(r.status) | translate }}
+            <button type="button" class="rc__status" [attr.data-status]="r.partiallyOccupied ? 'partial' : r.status" [class.rc__status--static]="!canEdit() || r.status === 'occupied'" (click)="statusMenu($event, r, rowMenu)">
+              <i class="rm-dot"></i> {{ (r.partiallyOccupied ? 'rooms.statusPartial' : statusKey(r.status)) | translate }}
+              @if (r.partiallyOccupied) {
+                <small class="rc__partial">{{ r.sharedGuests }}/{{ r.capacity.total }}</small>
+              }
               @if (canEdit() && r.status !== 'occupied') {
                 <i class="pi pi-angle-down"></i>
               }
@@ -348,12 +357,12 @@
 <!-- View -->
 <p-drawer [header]="'rooms.viewDialog.header' | translate" [(visible)]="viewVisible" position="right" [style]="{ width: 'min(34rem, 100vw)' }" styleClass="gl-drawer">
   @if (viewTarget(); as r) {
-    <div class="rv-hero" [attr.data-status]="r.status">
+    <div class="rv-hero" [attr.data-status]="r.partiallyOccupied ? 'partial' : r.status">
       <div>
         <strong class="rv-code">{{ r.code }}</strong>
         <small>{{ typeName(r.roomTypeId) }}</small>
       </div>
-      <span class="rc__status rc__status--static"><i class="rm-dot"></i> {{ statusKey(r.status) | translate }}</span>
+      <span class="rc__status rc__status--static"><i class="rm-dot"></i> {{ (r.partiallyOccupied ? 'rooms.statusPartial' : statusKey(r.status)) | translate }}</span>
     </div>
     <dl class="rv-list">
       <div><dt><i class="pi pi-building"></i> {{ 'common.location' | translate }}</dt><dd>{{ buildingName(r.buildingId) }} · {{ floorLabel(r.floorId) }}</dd></div>
@@ -371,6 +380,43 @@
         </dd>
       </div>
     </dl>
+
+    <section class="rv-occ">
+      <h4 class="rv-occ__title"><i class="pi pi-users"></i> {{ 'rooms.occupants.title' | translate }}</h4>
+      @if (occupantsLoading()) {
+        <p class="rc__none">{{ 'common.loading' | translate }}</p>
+      } @else if (occupants(); as occ) {
+        @if (occ.items.length === 0) {
+          <p class="rc__none">{{ 'rooms.occupants.none' | translate }}</p>
+        } @else {
+          <div class="rv-occ__meter" [class.rv-occ__meter--full]="occupantsFull()">
+            <div class="rv-occ__meter-top">
+              <span>{{ 'rooms.occupants.inHouse' | translate: { n: occ.inHouseGuests, total: occ.capacity } }}</span>
+              <b>{{ occupantsPct() }}%</b>
+            </div>
+            <div class="rv-occ__bar" role="progressbar" [attr.aria-valuenow]="occupantsPct()" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="occupantsPct()"></span></div>
+          </div>
+          @if (occupantsFull()) {
+            <p class="rv-occ__warn"><i class="pi pi-exclamation-triangle"></i> {{ 'rooms.occupants.full' | translate }}</p>
+          }
+          <ul class="rv-occ__list">
+            @for (o of occ.items; track o.lineId) {
+              <li class="rv-occ__item">
+                <div class="rv-occ__main">
+                  <strong>{{ o.primaryGuestName ?? ('bookings.unknownGuest' | translate) }}</strong>
+                  <small>{{ o.bookingNumber }} · {{ o.checkInDate | date: 'd MMM' }} → {{ o.expectedCheckOut | date: 'd MMM y' }}</small>
+                  <app-stay-pills [family]="o.isFamily" [partial]="o.shared" />
+                </div>
+                <div class="rv-occ__side">
+                  <span class="rv-occ__count"><i class="pi pi-user"></i> {{ o.guests }}</span>
+                  <span class="rv-occ__state" [attr.data-state]="o.status">{{ (o.status === 'checked_in' ? 'status.checkedIn' : 'status.reserved') | translate }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
   }
   <ng-template #footer>
     <div class="dr-footer">

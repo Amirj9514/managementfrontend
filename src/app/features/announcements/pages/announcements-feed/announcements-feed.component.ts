@@ -7,7 +7,7 @@ import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { TranslationService } from '../../../../core/i18n/translation.service';
-import { ANNOUNCEMENT_ADMIN_ROLES, type MyAnnouncement } from '../../../../core/models/announcement.model';
+import { ANNOUNCEMENT_CREATE_PERMISSION, ANNOUNCEMENT_PRIORITY_ICON, type MyAnnouncement } from '../../../../core/models/announcement.model';
 import { AnnouncementNotifierService } from '../../../../core/services/announcement-notifier.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
@@ -43,7 +43,7 @@ export class AnnouncementsFeedComponent {
   private readonly router = inject(Router);
   readonly i18n = inject(TranslationService);
 
-  readonly isAdmin = computed(() => this.auth.hasAnyRole(ANNOUNCEMENT_ADMIN_ROLES));
+  readonly isAdmin = computed(() => this.auth.can(ANNOUNCEMENT_CREATE_PERMISSION));
   readonly tab = signal<FeedTab>('all');
   readonly tabOptions = computed(() => [
     { label: this.i18n.t('announcements.tab.all'), value: 'all' as FeedTab },
@@ -51,6 +51,7 @@ export class AnnouncementsFeedComponent {
   ]);
   readonly shown = computed(() => (this.tab() === 'unread' ? this.notifier.unread() : this.notifier.items()));
   readonly skeletons = [1, 2, 3];
+  readonly icons = ANNOUNCEMENT_PRIORITY_ICON;
 
   /** The announcement open in the detail drawer — looked up live so its read state updates in place. */
   readonly selectedId = signal<string | null>(null);

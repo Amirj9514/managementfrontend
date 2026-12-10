@@ -10,7 +10,6 @@ import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { CanDirective } from '../../../../core/directives/can.directive';
 import { COUNTRIES, DEFAULT_COUNTRY } from '../../../../core/data/countries';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -59,7 +58,6 @@ function timeZones(): string[] {
     Select,
     SelectButton,
     Skeleton,
-    ToggleSwitch,
     EmptyStateComponent,
     FieldErrorComponent,
     PageHeaderComponent,

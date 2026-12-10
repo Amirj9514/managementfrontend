@@ -32,7 +32,7 @@
         <app-field-error [control]="control('fatherName')" [label]="'guests.form.fatherName' | translate" />
       </div>
       <div class="field">
-        <label [for]="idPrefix() + '-cnic'">{{ 'common.cnic' | translate }} <span class="req">*</span></label>
+        <label [for]="idPrefix() + '-cnic'">{{ 'common.cnic' | translate }}</label>
         <p-iconfield>
           <p-inputicon class="pi pi-id-card" />
           <input pInputText [id]="idPrefix() + '-cnic'" formControlName="cnic" maxlength="40" autocomplete="off" placeholder="35202-1234567-1" />

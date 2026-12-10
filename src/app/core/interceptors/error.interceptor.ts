@@ -44,12 +44,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         if (!isApiErrorBody(body) && typeof body === 'object' && body && 'message' in body) {
           detail = String((body as { message: unknown }).message);
         }
+        // TEMP (testing): show the raw API error — status, method, url and the body.
+        const raw = typeof body === 'string' ? body : JSON.stringify(body ?? err.message);
         messages.add({
           severity: 'error',
-          summary: i18n.t('common.error'),
-          detail,
+          summary: `${i18n.t('common.error')} ${err.status} · ${req.method} ${req.url}`,
+          detail: `${detail}\n${raw}`,
+          life: 10000,
         });
       }
+      console.error('[API error]', req.method, req.url, err.status, err.error);
       return throwError(() => err);
     }),
   );

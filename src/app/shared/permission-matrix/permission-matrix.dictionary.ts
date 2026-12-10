@@ -28,8 +28,11 @@ export const PERMISSION_MATRIX_DICTIONARY: Record<string, DictionaryEntry> = {
   'perm.module.buildings': { en: 'Buildings & floors', ur: 'عمارتیں اور منزلیں' },
   'perm.module.amenities': { en: 'Amenities', ur: 'سہولیات' },
   'perm.module.hr': { en: 'HR (employees, attendance, leave)', ur: 'ایچ آر (ملازمین، حاضری، چھٹی)' },
+  'perm.module.announcements': { en: 'Announcements (post & manage own)', ur: 'اعلانات (اپنے اعلانات بنائیں اور سنبھالیں)' },
+  'perm.module.tabarak': { en: 'Tabarak (food requests)', ur: 'تبرک (کھانے کی درخواستیں)' },
   'perm.module.reports': { en: 'Reports', ur: 'رپورٹس' },
 
+  'perm.action.report': { en: 'Reports', ur: 'رپورٹس' },
   'perm.action.view': { en: 'View', ur: 'دیکھیں' },
   'perm.action.detail': { en: 'Detail', ur: 'تفصیل' },
   'perm.action.create': { en: 'Create', ur: 'بنائیں' },

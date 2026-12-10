@@ -129,6 +129,29 @@
 
       <section class="wizard-section step1-grid--secondary">
         <header class="wizard-section__header">
+          <span class="wizard-section__icon"><i class="pi pi-id-card"></i></span>
+          <div>
+            <h3 class="wizard-section__title">{{ 'bookings.category.title' | translate }}</h3>
+            <p class="wizard-section__subtitle">{{ 'bookings.category.subtitle' | translate }}</p>
+          </div>
+        </header>
+        <p-selectbutton [options]="guestCategoryOptions()" optionLabel="label" optionValue="value" [ngModel]="guestCategory()"
+          (ngModelChange)="onGuestCategoryChange($event)" [allowEmpty]="false" />
+        @if (isWaqf()) {
+          <div class="field mt-3">
+            <label for="w-hadeeqa">{{ 'bookings.hadeeqaNumber' | translate }} *</label>
+            <span class="input-with-icon">
+              <i class="pi pi-hashtag"></i>
+              <input pInputText id="w-hadeeqa" type="text" maxlength="40" [ngModel]="hadeeqaNumber()"
+                (ngModelChange)="hadeeqaNumber.set($event)" [placeholder]="'bookings.hadeeqaPlaceholder' | translate" />
+            </span>
+          </div>
+        }
+      </section>
+
+      @if (!isWaqf()) {
+      <section class="wizard-section step1-grid--secondary">
+        <header class="wizard-section__header">
           <span class="wizard-section__icon"><i class="pi pi-paperclip"></i></span>
           <div>
             <h3 class="wizard-section__title">{{ 'bookings.docsSectionTitle' | translate }}</h3>
@@ -162,6 +185,7 @@
           }
         </div>
       </section>
+      }
 
       @if (guestStepMissing().length > 0) {
         <small class="app-field-error step1-hint">{{ 'bookings.stillNeeded' | translate: { items: guestStepMissing().join(', ') } }}</small>
@@ -180,7 +204,29 @@
           </header>
 
           <p-selectbutton [options]="accommodationOptions()" optionLabel="label" optionValue="value" [ngModel]="bookingType()"
-            (ngModelChange)="bookingType.set($event)" [allowEmpty]="false" class="mb-3" />
+            (ngModelChange)="onBookingTypeChange($event)" [allowEmpty]="false" class="mb-3" />
+
+          @if (bookingType() === 'room') {
+          <div class="stay-type" role="radiogroup" [attr.aria-label]="'bookings.stayType.title' | translate">
+            @for (o of stayModeOptions(); track o.value) {
+              <button
+                type="button"
+                class="stay-type__opt"
+                role="radio"
+                [class.stay-type__opt--on]="stayMode() === o.value"
+                [attr.aria-checked]="stayMode() === o.value"
+                (click)="setStayMode(o.value)"
+              >
+                <span class="stay-type__radio" aria-hidden="true"></span>
+                <span class="stay-type__icon" aria-hidden="true"><i [class]="'pi ' + o.icon"></i></span>
+                <span class="stay-type__text">
+                  <strong>{{ o.label }}</strong>
+                  <small>{{ o.hint }}</small>
+                </span>
+              </button>
+            }
+          </div>
+          }
 
           @if (bookingType() === 'hall') {
             <div class="field mb-3">
@@ -202,7 +248,7 @@
             <div class="field">
               <label for="w-checkin">{{ 'bookings.checkInDate' | translate }}</label>
               <p-datepicker inputId="w-checkin" [ngModel]="checkInDate()" (ngModelChange)="checkInDate.set($event)" [showIcon]="true"
-                dateFormat="D, d M yy" [minDate]="minCheckInDate" [readonlyInput]="true" />
+                dateFormat="D, d M yy" [minDate]="checkInMinDate()" [readonlyInput]="true" />
             </div>
             <div class="field field--nights">
               <label for="w-nights">{{ 'bookings.stayLength' | translate }}</label>
@@ -437,6 +483,9 @@
           <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--info"></span> {{ 'status.occupied' | translate }}</span>
           <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--warn"></span> {{ 'status.cleaning' | translate }}</span>
           <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--danger"></span> {{ 'status.maintenance' | translate }}</span>
+          @if (bookingType() === 'room') {
+            <span class="status-legend__item"><span class="status-legend__dot status-legend__dot--partial"></span> {{ 'bookings.legend.partial' | translate }}</span>
+          }
         </div>
 
         <!-- The current choice stays put while you browse or change filters -->
@@ -476,12 +525,13 @@
                 @for (unit of group.units; track unit.id) {
                   <button type="button" class="unit-card" [class.unit-card--selected]="unit.id === selectedUnitId()"
                     [class]="'unit-card--status-' + unit.status"
-                    [class.unit-card--blocked]="unit.level === 'blocked'" [attr.aria-disabled]="unit.level === 'blocked'"
+                    [class.unit-card--blocked]="unit.level === 'blocked'" [class.unit-card--partial]="unit.partial" [attr.aria-disabled]="unit.level === 'blocked'"
                     [disabled]="!isSelectable(unit)" (click)="selectUnit(unit)">
                     <div class="unit-card__header">
                       <span class="unit-card__code">{{ unit.code }}</span>
                       <span class="unit-card__badge" [class]="'unit-card__badge--' + unit.statusSeverity">
-                        <i class="pi" [class.pi-check-circle]="unit.status === 'available'"
+                        <i class="pi" [class.pi-check-circle]="unit.status === 'available' && !unit.partial"
+                          [class.pi-users]="unit.partial"
                           [class.pi-user]="unit.status === 'occupied'" [class.pi-eraser]="unit.status === 'cleaning'"
                           [class.pi-wrench]="unit.status === 'maintenance'"></i>
                         {{ unit.statusLabel }}
@@ -507,6 +557,12 @@
 
                     <span class="unit-card__spacer"></span>
 
+                    @if (unit.warning) {
+                      <span class="unit-card__reason unit-card__reason--warning">
+                        <i class="pi pi-exclamation-triangle"></i>
+                        {{ unit.warning }}
+                      </span>
+                    }
                     @if (unit.level === 'blocked') {
                       <span class="unit-card__reason">
                         <i class="pi pi-ban"></i>

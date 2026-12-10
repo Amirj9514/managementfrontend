@@ -11,6 +11,9 @@
         @if (a.priority === 'important') {
           <span class="ad__pill ad__pill--important"><i class="pi pi-exclamation-circle"></i> {{ 'announcements.badge.important' | translate }}</span>
         }
+        @if (a.priority === 'janaza') {
+          <span class="ad__pill ad__pill--janaza"><i class="pi pi-moon"></i> {{ 'announcements.badge.janaza' | translate }}</span>
+        }
         @if (managed(); as m) {
           <span class="ad__pill ad__status" [attr.data-status]="m.status">
             <span class="ad__dot"></span>{{ 'announcements.status.' + m.status | translate }}
@@ -25,7 +28,7 @@
         }
       </div>
 
-      <h2 class="ad__title">{{ a.title }}</h2>
+      <h2 class="ad__title" [class.ad__title--janaza]="a.priority === 'janaza'">{{ a.title }}</h2>
 
       <dl class="ad__facts">
         <div>
@@ -36,6 +39,14 @@
           <dt><i class="pi pi-clock"></i> {{ 'announcements.detail.expires' | translate }}</dt>
           <dd>{{ a.expiresAt ? (a.expiresAt | date: 'd MMM y, h:mm a') : ('announcements.noExpiry' | translate) }}</dd>
         </div>
+        @if (managed(); as m) {
+          @if (m.createdByName) {
+            <div>
+              <dt><i class="pi pi-user"></i> {{ 'announcements.createdBy' | translate }}</dt>
+              <dd>{{ m.createdByName }}</dd>
+            </div>
+          }
+        }
         @if (mine(); as u) {
           @if (u.viewedAt) {
             <div>

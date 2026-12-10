@@ -37,6 +37,10 @@ export const routes: Routes = [
           import('./features/announcements/announcements.routes').then((m) => m.announcementsRoutes),
       },
       {
+        path: 'tabarak',
+        loadChildren: () => import('./features/tabarak/tabarak.routes').then((m) => m.tabarakRoutes),
+      },
+      {
         path: 'guests',
         loadChildren: () => import('./features/guests/guests.routes').then((m) => m.guestsRoutes),
       },
