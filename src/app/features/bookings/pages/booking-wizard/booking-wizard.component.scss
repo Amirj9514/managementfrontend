@@ -1317,3 +1317,78 @@
   color:var(--p-text-muted-color);
 }
 
+
+// ---- Step 1, compact: every section visible at once, side by side.
+.step1-grid--tight {
+  margin-top: 1rem;
+  gap: 1rem;
+}
+
+.step1-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.wizard-section--compact {
+  padding: 0.9rem 1rem;
+
+  .wizard-section__header {
+    margin-bottom: 0.7rem;
+  }
+
+  .wizard-section__subtitle {
+    display: none;
+  }
+}
+
+// Back / Next stay in view while a long step scrolls.
+.wizard-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-inline: -1.25rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--p-content-background, var(--app-surface-elevated));
+  box-shadow: 0 -6px 12px -10px rgba(0, 0, 0, 0.25);
+}
+
+// Compact accompanying-guest rows: two short lines per guest so 5-6 guests still leave the page readable.
+.companion-list {
+  max-height: 20rem;
+}
+
+.companion-card--compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+
+  .companion-card__row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    &--details {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+      padding-inline-start: 1.8rem;
+
+      @media (max-width: 560px) {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+
+  .companion-card__name {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+:host ::ng-deep .companion-card--compact input,
+:host ::ng-deep .companion-card--compact .p-select {
+  width: 100%;
+  min-width: 0;
+}

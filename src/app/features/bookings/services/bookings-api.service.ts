@@ -9,6 +9,8 @@ import type {
   BookingCreateRequest,
   BookingRow,
   BookingUnitRow,
+  BookingUpdateRequest,
+  BookingVehicle,
   BookingWithLines,
 } from '../../../core/models/booking.model';
 import { ApiClientService } from '../../../core/services/api-client.service';
@@ -41,6 +43,16 @@ export class BookingsApiService {
 
   getById(id: string): Observable<BookingWithLines> {
     return this.api.get<BookingWithLines>(`bookings/${id}`);
+  }
+
+  /** Edits a check-in's details (reference, notes, category, companions, vehicles). */
+  update(bookingId: string, body: BookingUpdateRequest): Observable<BookingRow> {
+    return this.api.patch<BookingRow>(`bookings/${bookingId}`, body);
+  }
+
+  /** Replaces the booking's vehicle list. */
+  setVehicles(bookingId: string, vehicles: BookingVehicle[]): Observable<BookingRow> {
+    return this.api.patch<BookingRow>(`bookings/${bookingId}`, { vehicles });
   }
 
   create(body: BookingCreateRequest): Observable<BookingWithLines> {

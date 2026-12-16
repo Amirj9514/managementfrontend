@@ -1,0 +1,26 @@
+@use '../../report-shared' as *;
+
+@include report-styles;
+
+.rp-actions { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
+.rp-loading { opacity: 0.6; }
+.rm-muted { margin: 0; color: var(--p-text-muted-color, #64748b); }
+
+.rm-bar {
+  display: flex; height: 1.1rem; border-radius: 999px; overflow: hidden; background: rgba(127, 127, 127, 0.15);
+  i { display: block; height: 100%; }
+  i[data-state='available'] { background: #16a34a; }
+  i[data-state='occupied'] { background: #2563eb; }
+  i[data-state='partial'] { background: #0891b2; }
+  i[data-state='cleaning'] { background: #d97706; }
+  i[data-state='maintenance'] { background: #dc2626; }
+}
+
+.rm-pill {
+  display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+  &[data-state='available'] { background: #dcfce7; color: #166534; }
+  &[data-state='occupied'] { background: #dbeafe; color: #1e40af; }
+  &[data-state='partial'] { background: #cffafe; color: #155e75; }
+  &[data-state='cleaning'] { background: #fef3c7; color: #92400e; }
+  &[data-state='maintenance'] { background: #fee2e2; color: #991b1b; }
+}

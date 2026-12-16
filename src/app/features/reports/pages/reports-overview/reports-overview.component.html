@@ -1,4 +1,6 @@
-<app-page-header [title]="'entity.reports' | translate" [subtitle]="'rp.subtitle' | translate" />
+<app-page-header [title]="view() ? ('rp.tab.' + view() | translate) : ('entity.reports' | translate)" [subtitle]="view() ? ('rp.hub.' + view() | translate) : ''">
+  <a actions routerLink="/reports" class="rp-back"><i class="pi pi-th-large"></i> {{ 'rp.allReports' | translate }}</a>
+</app-page-header>
 
 <section class="rp-filter">
   <div class="rp-filter__top">
@@ -9,14 +11,28 @@
   <app-report-range [(preset)]="preset" [(from)]="from" [(to)]="to" />
 </section>
 
-<nav class="rp-tabs" role="tablist" [attr.aria-label]="'entity.reports' | translate">
+<div class="rp-docbar">
+  <div class="rp-docinfo">
+    <span><b>{{ 'rp.doc.branch' | translate }}:</b> {{ branchName() || '—' }}</span>
+    <span><b>{{ 'rp.doc.period' | translate }}:</b> {{ fromKey() }} → {{ toKey() }}</span>
+  </div>
+  <div class="rp-docbar__actions">
+    <label class="rp-check"><input type="checkbox" [checked]="showCharts()" (change)="showCharts.set($any($event.target).checked)" /> {{ 'rp.showCharts' | translate }}</label>
+    <button type="button" class="rp-btn" (click)="download('csv')"><i class="pi pi-download"></i> {{ 'rp.dl.csv' | translate }}</button>
+    <button type="button" class="rp-btn" (click)="download('excel')"><i class="pi pi-file-excel"></i> {{ 'rp.dl.excel' | translate }}</button>
+    <button type="button" class="rp-btn" (click)="download('print')"><i class="pi pi-print"></i> {{ 'rp.dl.print' | translate }}</button>
+  </div>
+</div>
+
+<nav class="rp-tabs" [attr.aria-label]="'entity.reports' | translate">
   @for (t of tabs; track t.key) {
-    <button type="button" class="rp-tab" role="tab" [class.rp-tab--on]="view() === t.key" [attr.aria-selected]="view() === t.key" (click)="setView(t.key)">
+    <a class="rp-tab" [class.rp-tab--on]="view() === t.key" [routerLink]="['/reports', t.key]">
       <i [class]="t.icon"></i> {{ 'rp.tab.' + t.key | translate }}
-    </button>
+    </a>
   }
 </nav>
 
+<div [class.rp-hide-charts]="!showCharts()">
 @if (!branchId()) {
   @if (loaded()) {
     <app-empty-state [title]="'reports.selectBranchTitle' | translate" [description]="'reports.selectBranchDesc' | translate" />
@@ -38,8 +54,12 @@
     @case ('guests') {
       <app-report-guests [branchId]="branchId()!" [from]="fromKey()" [to]="toKey()" />
     }
+    @case ('rooms') {
+      <app-report-rooms [branchId]="branchId()!" />
+    }
     @case ('occupancy') {
       <app-report-occupancy [branchId]="branchId()!" [from]="fromKey()" [to]="toKey()" />
     }
   }
 }
+</div>

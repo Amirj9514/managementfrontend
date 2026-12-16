@@ -25,7 +25,7 @@
   @if (empty()) {
     <app-empty-state icon="lucideChartBar" [title]="'rp.empty.title' | translate" [description]="'rp.empty.description' | translate" />
   } @else {
-    <section class="rp-panel">
+    <section class="rp-panel rp-chart-panel">
       <header class="rp-panel__head">
         <h2>{{ 'rp.trend' | translate }}</h2>
         <small>{{ 'rp.groupedBy.' + d.range.groupBy | translate }}</small>
@@ -42,7 +42,7 @@
         <p-button size="small" [outlined]="true" icon="pi pi-download" [label]="'rp.export' | translate" (onClick)="export()" />
       </header>
       <div class="rp-panel__body">
-        <p-table [value]="d.series" [tableStyle]="{ 'min-width': '34rem' }" styleClass="p-datatable-sm" [paginator]="d.series.length > 15" [rows]="15">
+        <p-table [value]="d.series" [tableStyle]="{ 'min-width': '34rem' }" styleClass="p-datatable-sm" [paginator]="d.series.length > 25" [rows]="25">
           <ng-template #header>
             <tr>
               <th>{{ 'rp.col.period' | translate }}</th>

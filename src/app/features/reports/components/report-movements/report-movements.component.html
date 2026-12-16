@@ -41,7 +41,7 @@
     />
   } @else {
     <div class="rp-grid-2">
-      <section class="rp-panel">
+      <section class="rp-panel rp-chart-panel">
         <header class="rp-panel__head">
           <h2>{{ 'rp.trend' | translate }}</h2>
           <small>{{ 'rp.groupedBy.' + d.range.groupBy | translate }}</small>
@@ -82,7 +82,7 @@
         <p class="rp-note"><i class="pi pi-info-circle"></i> {{ 'rp.truncated' | translate }}</p>
       }
       <div class="rp-panel__body">
-        <p-table [value]="rows()" dataKey="lineId" [rowHover]="true" [paginator]="rows().length > 15" [rows]="15" [rowsPerPageOptions]="[15, 30, 50]" [tableStyle]="{ 'min-width': '52rem' }" styleClass="p-datatable-sm">
+        <p-table [value]="rows()" dataKey="lineId" [rowHover]="true" [paginator]="rows().length > 25" [rows]="25" [rowsPerPageOptions]="[25, 50, 100]" [tableStyle]="{ 'min-width': '52rem' }" styleClass="p-datatable-sm">
           <ng-template #header>
             <tr>
               <th>{{ (isIn() ? 'rp.col.checkedInAt' : 'rp.col.checkedOutAt') | translate }}</th>

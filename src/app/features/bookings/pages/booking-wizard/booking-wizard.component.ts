@@ -28,6 +28,7 @@ import type { BranchListRow } from '../../../../core/models/branch-admin.model';
 import type {
   BookingAccommodationType,
   BookingGuestCategory,
+  BookingVehicle,
   BookingCompanion,
   BookingDocument,
   CompanionIdType,
@@ -58,6 +59,7 @@ import { PageHeaderComponent } from '../../../../shared/page-header/page-header.
 import { BookingDetailDrawerService } from '../../services/booking-detail-drawer.service';
 import { BookingsApiService } from '../../services/bookings-api.service';
 import { BOOKINGS_DICTIONARY } from '../../bookings.dictionary';
+import { VehicleEditorComponent } from '../../../../shared/vehicle-editor/vehicle-editor.component';
 
 /**
  * 'available' — status is available and no date conflict; selectable. Capacity is never checked.
@@ -170,6 +172,7 @@ const MAX_COMPANIONS = 20;
 @Component({
   selector: 'app-booking-wizard',
   imports: [
+    VehicleEditorComponent,
     DatePipe,
     FormsModule,
     Card,
@@ -221,6 +224,9 @@ export class BookingWizardComponent implements OnDestroy {
   readonly guest = signal<Guest | null>(null);
   readonly notes = signal('');
   readonly referenceBy = signal('');
+  /** Vehicles (and drivers) the guest arrived with — optional, but each needs a number. */
+  readonly vehicles = signal<BookingVehicle[]>([]);
+  readonly vehicleErrors = signal(false);
   /** Common guests upload documents; Waqf-e-Zindagi guests give a Hadeeqa number instead. */
   readonly guestCategory = signal<BookingGuestCategory>('common');
   readonly hadeeqaNumber = signal('');
@@ -783,6 +789,7 @@ export class BookingWizardComponent implements OnDestroy {
     const guestReady = !!this.guest() || !!this.guestPicker()?.hasPendingGuestInput();
     if (!guestReady) missing.push(this.i18n.t('bookings.missing.guest'));
     if (this.companions().some((c) => !c.fullName.trim())) missing.push(this.i18n.t('bookings.missing.companionNames'));
+    if (this.vehicles().some((v) => !v.number.trim())) missing.push(this.i18n.t('vehicle.missingNumber'));
     if (this.isWaqf() && !this.hadeeqaNumber().trim()) missing.push(this.i18n.t('bookings.missing.hadeeqa'));
     return missing;
   });
@@ -936,6 +943,7 @@ export class BookingWizardComponent implements OnDestroy {
         allowedBy: this.serviceIds().length ? this.allowedBy().trim() : undefined,
         notes: this.notes() || undefined,
         referenceBy: this.referenceBy().trim() || undefined,
+        vehicles: this.vehicles().length ? this.vehicles() : undefined,
         guestCategory: this.guestCategory(),
         hadeeqaNumber: this.isWaqf() ? this.hadeeqaNumber().trim() : undefined,
         isFamily: (this.bookingType() === 'room' && this.isFamily()) || undefined,

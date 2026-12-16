@@ -61,6 +61,7 @@
             @if (!status()) {
               <app-status-badge [status]="row.status" [severityMap]="statusSeverityMap" />
             }
+            <app-overdue [status]="row.status" [due]="row.expectedCheckOut" />
           </div>
 
           <div class="checkin-card__guest">
@@ -151,10 +152,11 @@
         </tr>
       </ng-template>
       <ng-template #body let-row>
-        <tr [class.cursor-pointer]="canOpen()" (click)="open(row._id)">
+        <tr [class.cursor-pointer]="canOpen()" [class.row-overdue]="isLate(row)" (click)="open(row._id)">
           <td class="font-semibold">
             {{ row.bookingNumber }}
             <app-stay-pills [family]="row.isFamily" [partial]="row.hasShared" />
+            <app-overdue [status]="row.status" [due]="row.expectedCheckOut" />
           </td>
           <td>
             <div class="table-guest">

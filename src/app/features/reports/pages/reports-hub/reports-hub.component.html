@@ -1,0 +1,14 @@
+<app-page-header [title]="'entity.reports' | translate" [subtitle]="'rp.hub.subtitle' | translate" />
+
+<div class="rh-grid">
+  @for (c of cards(); track c.key) {
+    <a class="rh-card" [routerLink]="c.link" [attr.data-tone]="c.tone">
+      <span class="rh-card__icon"><i [class]="c.icon"></i></span>
+      <span class="rh-card__text">
+        <strong>{{ 'rp.tab.' + c.key | translate }}</strong>
+        <small>{{ 'rp.hub.' + c.key | translate }}</small>
+      </span>
+      <i class="pi pi-arrow-right rh-card__go"></i>
+    </a>
+  }
+</div>

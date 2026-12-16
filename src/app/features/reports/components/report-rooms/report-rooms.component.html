@@ -1,0 +1,87 @@
+<div class="rp-actions">
+  <p-button [label]="'tabarak.report.export' | translate" icon="pi pi-download" size="small" [outlined]="true" [disabled]="!rooms().length" (onClick)="export()" />
+</div>
+
+@if (loading() && rooms().length === 0) {
+  <div class="rp-tiles">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+      <p-skeleton width="100%" height="5rem" borderRadius="16px" />
+    }
+  </div>
+} @else if (failed()) {
+  <app-empty-state icon="lucideChartBar" [title]="'rp.failed.title' | translate" [description]="'rp.failed.description' | translate" />
+} @else if (total() === 0) {
+  <app-empty-state icon="lucideDoorOpen" [title]="'rp.rm.empty' | translate" />
+} @else {
+  <div class="rp-tiles" [class.rp-loading]="loading()">
+    <div class="rp-tile" data-tone="slate">
+      <span class="rp-tile__label">{{ 'rp.rm.total' | translate }}</span>
+      <span class="rp-tile__value">{{ total() }}</span>
+      <span class="rp-tile__sub">{{ 'rp.rm.capacity' | translate: { n: capacityTotal() } }}</span>
+    </div>
+    <div class="rp-tile" data-tone="green">
+      <span class="rp-tile__label">{{ 'status.available' | translate }}</span>
+      <span class="rp-tile__value">{{ counts().available }}</span>
+      <span class="rp-tile__sub">{{ pct(counts().available) }}%</span>
+    </div>
+    <div class="rp-tile" data-tone="blue">
+      <span class="rp-tile__label">{{ 'status.occupied' | translate }}</span>
+      <span class="rp-tile__value">{{ counts().occupied }}</span>
+      <span class="rp-tile__sub">{{ pct(counts().occupied) }}%</span>
+    </div>
+    <div class="rp-tile" data-tone="teal">
+      <span class="rp-tile__label">{{ 'rooms.statusPartial' | translate }}</span>
+      <span class="rp-tile__value">{{ counts().partial }}</span>
+      <span class="rp-tile__sub">{{ 'rp.rm.sharedGuests' | translate: { n: guestsIn() } }}</span>
+    </div>
+    <div class="rp-tile" data-tone="amber">
+      <span class="rp-tile__label">{{ 'status.cleaning' | translate }}</span>
+      <span class="rp-tile__value">{{ counts().cleaning }}</span>
+      <span class="rp-tile__sub">{{ pct(counts().cleaning) }}%</span>
+    </div>
+    <div class="rp-tile" data-tone="red">
+      <span class="rp-tile__label">{{ 'status.maintenance' | translate }}</span>
+      <span class="rp-tile__value">{{ counts().maintenance }}</span>
+      <span class="rp-tile__sub">{{ pct(counts().maintenance) }}%</span>
+    </div>
+  </div>
+
+  <section class="rp-panel">
+    <header class="rp-panel__head"><h2>{{ 'rp.rm.breakdown' | translate }}</h2><small>{{ 'rp.rm.inUse' | translate: { n: usedPct() } }}</small></header>
+    <div class="rp-panel__body">
+      <div class="rm-bar" role="img">
+        @for (s of states; track s) {
+          @if (counts()[s] > 0) {
+            <i [attr.data-state]="s" [style.width.%]="pct(counts()[s])" [title]="(statusLabel(s) | translate) + ': ' + counts()[s]"></i>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="rp-panel">
+    <header class="rp-panel__head"><h2>{{ 'rp.rm.attention' | translate }}</h2><small>{{ attention().length }}</small></header>
+    <div class="rp-panel__body">
+      @if (attention().length === 0) {
+        <p class="rm-muted">{{ 'rp.rm.allFree' | translate }}</p>
+      } @else {
+        <p-table [value]="attention()" [paginator]="attention().length > 15" [rows]="15" [rowHover]="true" [tableStyle]="{ 'min-width': '30rem' }">
+          <ng-template #header>
+            <tr>
+              <th>{{ 'rooms.col.room' | translate }}</th>
+              <th>{{ 'common.status' | translate }}</th>
+              <th>{{ 'rp.rm.guestsIn' | translate }}</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-r>
+            <tr>
+              <td><strong>{{ r.code }}</strong></td>
+              <td><span class="rm-pill" [attr.data-state]="stateOf(r)">{{ statusLabel(stateOf(r)) | translate }}</span></td>
+              <td>{{ r.sharedGuests ? r.sharedGuests + ' / ' + r.capacity.total : '—' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </div>
+  </section>
+}

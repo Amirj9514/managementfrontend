@@ -6,9 +6,16 @@
     </div>
     <div class="flex gap-2 align-items-center">
       <app-status-badge [status]="d.booking.status" [severityMap]="statusSeverityMap" />
+      @if (canEditVehicles()) {
+        <p-button *appCan="'bookings.edit'" [label]="'bookings.edit.button' | translate" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="openEdit()" />
+      }
       <p-button *appCan="'bookings.cancel'" [label]="'bookings.cancelBooking' | translate" severity="danger" [outlined]="true" size="small" (onClick)="cancelWholeBooking()" />
     </div>
   </div>
+
+  @if (overdueLine(); as o) {
+    <app-overdue variant="notice" [status]="o.status" [due]="o.expectedCheckOut" />
+  }
 
   @if (d.booking.guestCategory === 'waqf') {
     <div class="reference-line">
@@ -31,6 +38,110 @@
       <p class="booking-notes-text">{{ d.booking.notes }}</p>
     </p-card>
   }
+
+  <p-card [header]="'vehicle.detailsTitle' | translate" styleClass="mb-3">
+    @if (vehicleList().length === 0) {
+      <p class="text-color-secondary m-0">{{ 'vehicle.none' | translate }}</p>
+    } @else {
+      <div class="vehicle-list">
+        @for (v of vehicleList(); track v._id ?? $index) {
+          <div class="vehicle-row">
+            <div class="vehicle-row__main">
+              <i class="pi pi-car"></i>
+              <strong class="vehicle-row__number">{{ v.number }}</strong>
+              <span class="vehicle-row__type">{{ 'vehicle.type.' + v.type | translate }}</span>
+              @if (v.color) { <span class="vehicle-row__chip">{{ v.color }}</span> }
+              @if (v.makeModel) { <span class="vehicle-row__chip">{{ v.makeModel }}</span> }
+              @if (v.parkingSpot) { <span class="vehicle-row__chip"><i class="pi pi-map-marker"></i> {{ 'vehicle.parking' | translate }}: {{ v.parkingSpot }}</span> }
+            </div>
+            @if (v.hasDriver) {
+              <div class="vehicle-row__driver">
+                <i class="pi pi-user"></i>
+                <span><b>{{ 'vehicle.driverLine' | translate }}:</b> {{ v.driverName || '—' }}</span>
+                @if (v.driverCnic) { <span><i class="pi pi-id-card"></i> {{ v.driverCnic }}</span> }
+                @if (v.driverPhone) { <span><i class="pi pi-phone"></i> {{ v.driverPhone }}</span> }
+                @if (v.driverStaying) {
+                  <span class="vehicle-row__stay"><i class="pi pi-home"></i> {{ v.driverRoom ? ('vehicle.staysIn' | translate: { room: v.driverRoom }) : ('vehicle.staysHere' | translate) }}</span>
+                }
+              </div>
+            }
+            @if (v.notes) { <small class="text-color-secondary">{{ v.notes }}</small> }
+          </div>
+        }
+      </div>
+    }
+    @if (canEditVehicles()) {
+      <p-button *appCan="'bookings.edit'" class="mt-2" icon="pi pi-pencil" size="small" [outlined]="true" [label]="'vehicle.manage' | translate" (onClick)="openVehicles()" />
+    }
+  </p-card>
+
+  <p-drawer [visible]="vehicleDrawer()" (visibleChange)="vehicleDrawer.set($event)" position="right" [style]="{ width: 'min(36rem, 100vw)' }" styleClass="gl-drawer" [header]="'vehicle.detailsTitle' | translate">
+    <app-vehicle-editor [(vehicles)]="vehicleDraft" [showErrors]="vehicleErrors()" />
+    <div class="vehicle-drawer-footer">
+      <p-button type="button" [label]="'common.cancel' | translate" [text]="true" severity="secondary" (onClick)="vehicleDrawer.set(false)" />
+      <p-button type="button" icon="pi pi-check" [label]="'vehicle.save' | translate" [loading]="vehicleSaving()" (onClick)="saveVehicles()" />
+    </div>
+  </p-drawer>
+
+  <p-drawer [visible]="editDrawer()" (visibleChange)="editDrawer.set($event)" position="right" [style]="{ width: 'min(38rem, 100vw)' }" styleClass="gl-drawer" [header]="'bookings.edit.title' | translate">
+    <div class="edit-form">
+      <section class="edit-sec">
+        <h4>{{ 'bookings.category.title' | translate }}</h4>
+        <p-selectbutton [options]="categoryOptions()" optionLabel="label" optionValue="value" [ngModel]="editCategory()" (ngModelChange)="editCategory.set($event ?? 'common')" [allowEmpty]="false" />
+        @if (editCategory() === 'waqf') {
+          <label class="edit-field">
+            <span>{{ 'bookings.hadeeqaNumber' | translate }} *</span>
+            <input pInputText type="text" maxlength="40" [ngModel]="editHadeeqa()" (ngModelChange)="editHadeeqa.set($event)" />
+            @if (editErrors() && !editHadeeqa().trim()) { <small class="edit-error">{{ 'bookings.missing.hadeeqa' | translate }}</small> }
+          </label>
+        }
+      </section>
+
+      <section class="edit-sec">
+        <h4>{{ 'bookings.referenceBy' | translate }} / {{ 'bookings.notesSectionTitle' | translate }}</h4>
+        <label class="edit-field">
+          <span>{{ 'bookings.referenceBy' | translate }}</span>
+          <input pInputText type="text" maxlength="120" [ngModel]="editReference()" (ngModelChange)="editReference.set($event)" />
+        </label>
+        <label class="edit-field">
+          <span>{{ 'bookings.notesSectionTitle' | translate }}</span>
+          <textarea pTextarea rows="3" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)"></textarea>
+        </label>
+      </section>
+
+      <section class="edit-sec">
+        <h4>{{ 'bookings.companionsTitle' | translate }}</h4>
+        @for (c of editCompanions(); track $index; let i = $index) {
+          <div class="edit-companion">
+            <label class="edit-field">
+              <span>{{ 'common.fullName' | translate }} *</span>
+              <input pInputText type="text" maxlength="120" [ngModel]="c.fullName" (ngModelChange)="patchCompanion(i, { fullName: $event })" />
+              @if (editErrors() && !c.fullName.trim()) { <small class="edit-error">{{ 'bookings.missing.companionNames' | translate }}</small> }
+            </label>
+            <label class="edit-field">
+              <span>{{ 'bookings.relationWithPrimary' | translate }}</span>
+              <input pInputText type="text" maxlength="40" [ngModel]="c.relation ?? ''" (ngModelChange)="patchCompanion(i, { relation: $event })" />
+            </label>
+            <label class="edit-field">
+              <span>{{ 'bookings.idDocument' | translate }}</span>
+              <p-select [options]="idTypeOptions()" optionLabel="label" optionValue="value" [ngModel]="c.idType" (ngModelChange)="patchCompanion(i, { idType: $event })" appendTo="body" styleClass="w-full" />
+            </label>
+            <label class="edit-field">
+              <span>{{ (c.idType === 'passport' ? 'bookings.passportNumber' : 'bookings.cnicNumber') | translate }}</span>
+              <input pInputText type="text" maxlength="40" [ngModel]="c.idNumber ?? ''" (ngModelChange)="patchCompanion(i, { idNumber: $event })" />
+            </label>
+            <p-button class="edit-companion__remove" icon="pi pi-times" [text]="true" severity="danger" size="small" [attr.aria-label]="'common.remove' | translate" (onClick)="removeCompanion(i)" />
+          </div>
+        }
+        <p-button icon="pi pi-plus" [label]="'bookings.edit.addCompanion' | translate" [outlined]="true" size="small" (onClick)="addCompanion()" />
+      </section>
+
+      <div class="edit-footer">
+        <p-button type="button" [label]="'common.cancel' | translate" [text]="true" severity="secondary" (onClick)="editDrawer.set(false)" />
+        <p-button type="button" icon="pi pi-check" [label]="'common.saveChanges' | translate" [loading]="editSaving()" (onClick)="saveEdit()" />
+      </div>
+    </div>
+  </p-drawer>
 
   @if (stayServices().length > 0) {
     <p-card [header]="'bookings.stayServicesTitle' | translate" styleClass="mb-3">
@@ -74,6 +185,25 @@
               <span><i class="pi pi-id-card"></i> {{ guest.cnic }}</span>
             }
           </div>
+          @if (guest.fatherName || guest.city || guest.state || guest.country || guest.district) {
+            <div class="guest-row__contact guest-row__origin">
+              @if (guest.fatherName) {
+                <span><i class="pi pi-user"></i> {{ 'guests.form.fatherName' | translate }}: {{ guest.fatherName }}</span>
+              }
+              @if (guest.city) {
+                <span><i class="pi pi-building"></i> {{ guest.city }}</span>
+              }
+              @if (guest.country === 'Pakistan' && guest.district) {
+                <span><i class="pi pi-map"></i> {{ 'common.district' | translate }}: {{ guest.district }}</span>
+              }
+              @if (guest.state) {
+                <span><i class="pi pi-flag"></i> {{ guest.state }}</span>
+              }
+              @if (guest.country) {
+                <span><i class="pi pi-globe"></i> {{ guest.country }}</span>
+              }
+            </div>
+          }
         </div>
       } @empty {
         <p class="text-color-secondary m-0">{{ 'bookings.noGuestInfo' | translate }}</p>
@@ -173,7 +303,10 @@
               }
               <span class="line-card__type">{{ unit ? roomTypeName(unit) : ((line.unitType === 'private_room' ? 'common.room' : 'common.hall') | translate) }}</span>
             </div>
-            <app-status-badge [status]="line.status" [severityMap]="statusSeverityMap" />
+            <div class="flex align-items-center gap-2">
+              <app-overdue [status]="line.status" [due]="line.expectedCheckOut" />
+              <app-status-badge [status]="line.status" [severityMap]="statusSeverityMap" />
+            </div>
           </div>
 
           @if (unit) {
@@ -183,7 +316,7 @@
           <div class="line-card__meta">
             <div class="line-card__meta-item">
               <span class="line-card__meta-label"><i class="pi pi-calendar"></i> {{ 'bookings.datesLabel' | translate }}</span>
-              <span class="line-card__meta-value">{{ line.checkInDate | date: 'short' }} → {{ line.expectedCheckOut | date: 'short' }}</span>
+              <span class="line-card__meta-value">{{ line.checkInDate | date: 'short' }} → <span [class.due-late]="isLate(line)">{{ line.expectedCheckOut | date: 'short' }}</span></span>
             </div>
             <div class="line-card__meta-item">
               <span class="line-card__meta-label"><i class="pi pi-users"></i> {{ 'bookings.occupancy' | translate }}</span>

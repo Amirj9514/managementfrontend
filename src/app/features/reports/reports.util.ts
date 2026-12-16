@@ -64,7 +64,102 @@ export function csvCell(value: unknown): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+export type ExportFormat = 'csv' | 'excel' | 'print';
+
+export interface ExportMeta {
+  title: string;
+  /** Plain "Label: value" lines printed under the title (branch, period, generated at…). */
+  lines: string[];
+  rtl?: boolean;
+}
+
+interface ExportTable {
+  filename: string;
+  headers: string[];
+  rows: unknown[][];
+}
+
+let exportMode: ExportFormat = 'csv';
+let exportBuffer: ExportTable[] = [];
+
+/** ISO timestamps become readable "YYYY-MM-DD HH:mm" in every export. */
+function plainCell(v: unknown): unknown {
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) {
+    const d = new Date(v);
+    if (!isNaN(d.getTime())) {
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+  }
+  return v;
+}
+
+const esc = (v: unknown): string =>
+  String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function tablesDocument(meta: ExportMeta, tables: ExportTable[], forPrint: boolean): string {
+  const body = tables
+    .map((t) => {
+      const caption = tables.length > 1 ? `<h2>${esc(t.filename.replace(/\.csv$/, '').replace(/-/g, ' '))}</h2>` : '';
+      const head = `<tr>${t.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>`;
+      const rows = t.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(plainCell(c))}</td>`).join('')}</tr>`).join('');
+      return `${caption}<table><thead>${head}</thead><tbody>${rows}</tbody></table><p class="count">${t.rows.length} rows</p>`;
+    })
+    .join('');
+  return `<!doctype html><html dir="${meta.rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(meta.title)}</title>
+<style>
+  body { font: 12px/1.4 Arial, Helvetica, sans-serif; color: #111; margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 14px; margin: 18px 0 6px; text-transform: capitalize; }
+  .meta { margin: 0 0 12px; color: #444; } .meta div { margin: 1px 0; }
+  table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #888; padding: 4px 6px; text-align: start; vertical-align: top; }
+  th { background: #e8e8e8; } tr:nth-child(even) td { background: #f7f7f7; } .count { color: #555; margin: 4px 0 0; }
+  @page { margin: 12mm; } thead { display: table-header-group; } tr { page-break-inside: avoid; }
+</style></head><body><h1>${esc(meta.title)}</h1><div class="meta">${meta.lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>${body}
+${forPrint ? '<script>window.onload = function () { window.print(); };</script>' : ''}</body></html>`;
+}
+
+/**
+ * Runs a report's export in the chosen format. CSV downloads one file per table; Excel downloads one workbook
+ * (an .xls opened by Excel) with every table; Print opens one plain, printable page (use "Save as PDF" there).
+ */
+export function exportAs(format: ExportFormat, meta: ExportMeta, run: () => void): void {
+  if (format === 'csv') {
+    run();
+    return;
+  }
+  exportMode = format;
+  exportBuffer = [];
+  try {
+    run();
+  } finally {
+    exportMode = 'csv';
+  }
+  const tables = exportBuffer;
+  exportBuffer = [];
+  if (!tables.length) return;
+  if (format === 'excel') {
+    const blob = new Blob(['\ufeff' + tablesDocument(meta, tables, false)], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${meta.title.replace(/[^\w-]+/g, '-')}.xls`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return;
+  }
+  const w = window.open('', '_blank');
+  if (!w) return;
+  w.document.open();
+  w.document.write(tablesDocument(meta, tables, true));
+  w.document.close();
+}
+
 export function downloadCsv(filename: string, headers: string[], rows: unknown[][]): void {
+  if (exportMode !== 'csv') {
+    exportBuffer.push({ filename, headers, rows });
+    return;
+  }
+  rows = rows.map((r) => r.map(plainCell));
   const csv = [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
   // BOM so Excel opens UTF-8 (Urdu names) correctly.
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });

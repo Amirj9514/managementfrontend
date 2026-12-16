@@ -1,4 +1,12 @@
 import { DatePipe } from '@angular/common';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
+import { Textarea } from 'primeng/textarea';
+import { Drawer } from 'primeng/drawer';
+import { VehicleEditorComponent } from '../../../../shared/vehicle-editor/vehicle-editor.component';
+import { VEHICLE_DICTIONARY } from '../../../../shared/vehicle-editor/vehicle.dictionary';
+import { OverdueComponent } from '../../../../shared/overdue/overdue.component';
 import { ChangeDetectionStrategy, Component, type OnDestroy, computed, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -12,6 +20,9 @@ import {
   type BookingGuestSummary,
   type BookingRow,
   type BookingUnitRow,
+  type BookingCompanion,
+  type BookingGuestCategory,
+  type BookingVehicle,
   type BookingWithLines,
 } from '../../../../core/models/booking.model';
 import type { BuildingListRow } from '../../../../core/models/building-admin.model';
@@ -39,6 +50,13 @@ import { BOOKINGS_DICTIONARY } from '../../bookings.dictionary';
 @Component({
   selector: 'app-booking-detail-body',
   imports: [
+    SelectButton,
+    Select,
+    InputText,
+    Textarea,
+    Drawer,
+    VehicleEditorComponent,
+    OverdueComponent,
     DatePipe,
     FormsModule,
     ReactiveFormsModule,
@@ -84,6 +102,23 @@ export class BookingDetailBodyComponent implements OnDestroy {
   readonly unitById = computed(() => new Map(this.data()?.units.map((u) => [u._id, u]) ?? []));
 
   /** Primary guest first, then any additional guests on the booking. */
+  /** The first line still checked in past its expected check-out, if any — drives the overdue notice. */
+  readonly overdueLine = computed(() => {
+    const now = Date.now();
+    return this.data()?.lines.find((l) => l.status === 'checked_in' && new Date(l.expectedCheckOut).getTime() < now) ?? null;
+  });
+
+  /** True when a checked-in stay is past its expected check-out. */
+  isLate(x: { status: string; expectedCheckOut?: string | null }): boolean {
+    return x.status === 'checked_in' && !!x.expectedCheckOut && new Date(x.expectedCheckOut).getTime() < Date.now();
+  }
+
+  nowKey(): string {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
+  }
+
   readonly orderedGuests = computed<Array<BookingGuestSummary & { isPrimary: boolean }>>(() => {
     const d = this.data();
     if (!d) return [];
@@ -96,6 +131,111 @@ export class BookingDetailBodyComponent implements OnDestroy {
   // Documents — same rules as the check-in wizard (images/PDF, 5 MB each).
   readonly documents = computed(() => this.data()?.booking.documents ?? []);
   readonly companions = computed(() => this.data()?.booking.companions ?? []);
+  // ---- edit check-in (bookings.edit; admin / super_admin always)
+  readonly editDrawer = signal(false);
+  readonly editSaving = signal(false);
+  readonly editErrors = signal(false);
+  readonly editCategory = signal<BookingGuestCategory>('common');
+  readonly editHadeeqa = signal('');
+  readonly editReference = signal('');
+  readonly editNotes = signal('');
+  readonly editCompanions = signal<BookingCompanion[]>([]);
+  readonly categoryOptions = computed(() => {
+    this.i18n.currentLang();
+    return [
+      { label: this.i18n.t('bookings.category.common'), value: 'common' as BookingGuestCategory },
+      { label: this.i18n.t('bookings.category.waqf'), value: 'waqf' as BookingGuestCategory },
+    ];
+  });
+  readonly idTypeOptions = computed(() => {
+    this.i18n.currentLang();
+    return [
+      { label: this.i18n.t('common.cnic'), value: 'cnic' as const },
+      { label: this.i18n.t('bookings.idType.passport'), value: 'passport' as const },
+    ];
+  });
+
+  openEdit(): void {
+    const b = this.data()?.booking;
+    if (!b) return;
+    this.editCategory.set(b.guestCategory ?? 'common');
+    this.editHadeeqa.set(b.hadeeqaNumber ?? '');
+    this.editReference.set(b.referenceBy ?? '');
+    this.editNotes.set(b.notes ?? '');
+    this.editCompanions.set((b.companions ?? []).map((c) => ({ ...c })));
+    this.editErrors.set(false);
+    this.editDrawer.set(true);
+  }
+
+  patchCompanion(i: number, change: Partial<BookingCompanion>): void {
+    this.editCompanions.update((l) => l.map((c, idx) => (idx === i ? { ...c, ...change } : c)));
+  }
+
+  addCompanion(): void {
+    this.editCompanions.update((l) => [...l, { fullName: '', idType: 'cnic' }]);
+  }
+
+  removeCompanion(i: number): void {
+    this.editCompanions.update((l) => l.filter((_, idx) => idx !== i));
+  }
+
+  saveEdit(): void {
+    const waqfMissing = this.editCategory() === 'waqf' && !this.editHadeeqa().trim();
+    if (waqfMissing || this.editCompanions().some((c) => !c.fullName.trim())) {
+      this.editErrors.set(true);
+      return;
+    }
+    this.editSaving.set(true);
+    this.api
+      .update(this.bookingId(), {
+        guestCategory: this.editCategory(),
+        hadeeqaNumber: this.editCategory() === 'waqf' ? this.editHadeeqa().trim() : '',
+        referenceBy: this.editReference().trim(),
+        notes: this.editNotes().trim(),
+        companions: this.editCompanions().map((c) => ({ ...c, fullName: c.fullName.trim() })),
+      })
+      .subscribe({
+        next: () => {
+          this.editSaving.set(false);
+          this.editDrawer.set(false);
+          this.messages.add({ severity: 'success', summary: this.i18n.t('bookings.edit.saved') });
+          this.reload();
+        },
+        error: () => this.editSaving.set(false),
+      });
+  }
+
+  readonly vehicleList = computed(() => this.data()?.booking.vehicles ?? []);
+  readonly vehicleDrawer = signal(false);
+  readonly vehicleDraft = signal<BookingVehicle[]>([]);
+  readonly vehicleSaving = signal(false);
+  readonly vehicleErrors = signal(false);
+  /** Vehicles can be edited until the booking is cancelled. */
+  readonly canEditVehicles = computed(() => this.data()?.booking.status !== 'cancelled');
+
+  openVehicles(): void {
+    this.vehicleDraft.set(this.vehicleList().map((v) => ({ ...v })));
+    this.vehicleErrors.set(false);
+    this.vehicleDrawer.set(true);
+  }
+
+  saveVehicles(): void {
+    if (this.vehicleDraft().some((v) => !v.number.trim())) {
+      this.vehicleErrors.set(true);
+      return;
+    }
+    this.vehicleSaving.set(true);
+    this.api.setVehicles(this.bookingId(), this.vehicleDraft()).subscribe({
+      next: () => {
+        this.vehicleSaving.set(false);
+        this.vehicleDrawer.set(false);
+        this.messages.add({ severity: 'success', summary: this.i18n.t('vehicle.saved') });
+        this.reload();
+      },
+      error: () => this.vehicleSaving.set(false),
+    });
+  }
+
   readonly stayServices = computed(() => this.data()?.booking.services ?? []);
   readonly uploadingDocuments = signal(false);
   readonly maxDocumentSize = 5 * 1024 * 1024;
@@ -104,6 +244,7 @@ export class BookingDetailBodyComponent implements OnDestroy {
 
   constructor() {
     this.i18n.register(BOOKINGS_DICTIONARY);
+    this.i18n.register(VEHICLE_DICTIONARY);
     // Reload whenever bookingId() changes — not just once — since the drawer swaps this
     // input across bookings without destroying/recreating the component.
     effect(() => {

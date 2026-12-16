@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { OverdueComponent } from '../../../../shared/overdue/overdue.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -64,6 +65,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 @Component({
   selector: 'app-booking-list',
   imports: [
+    OverdueComponent,
     StayPillsComponent,
     DatePipe,
     FormsModule,
@@ -124,6 +126,18 @@ export class BookingListComponent {
   readonly page = signal(1);
   readonly pageSize = signal(12);
   readonly first = computed(() => (this.page() - 1) * this.pageSize());
+
+  /** True when a checked-in stay is past its expected check-out. */
+  isLate(x: { status: string; expectedCheckOut?: string | null }): boolean {
+    return x.status === 'checked_in' && !!x.expectedCheckOut && new Date(x.expectedCheckOut).getTime() < Date.now();
+  }
+
+  /** Local "now" as yyyyMMddHHmm, to compare with a date-pipe key (flags overdue rows). */
+  nowKey(): string {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
+  }
 
   constructor() {
     this.i18n.register(BOOKINGS_DICTIONARY);

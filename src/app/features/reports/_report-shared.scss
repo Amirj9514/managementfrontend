@@ -1,58 +1,55 @@
-// Styles every report tab shares (KPI tiles, panels, chart box, table shell, chips). Each tab pulls them in with
-// `@include report-styles;` so they stay encapsulated per component.
+// Styles every report tab shares. Deliberately plain: bordered figure boxes, flat panels and ruled tables so a report
+// reads like a document. Each tab pulls them in with `@include report-styles;` so they stay encapsulated per component.
 
-$border: var(--p-content-border-color, rgba(127, 127, 127, 0.25));
+$border: var(--p-content-border-color, #cbd5e1);
 $muted: var(--p-text-muted-color, #64748b);
-$soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
+$soft: var(--p-content-hover-background, #f1f5f9);
 
 @mixin report-styles {
   :host {
     display: block;
   }
 
+  // Charts are optional: the page's "Show charts" switch toggles .rp-hide-charts on an ancestor.
+  :host-context(.rp-hide-charts) .rp-chart-panel {
+    display: none;
+  }
+
   .rp-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
-    gap: 0.7rem;
-    margin-bottom: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
   }
 
   .rp-tile {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.8rem 0.95rem;
-    border-radius: 16px;
+    gap: 0.1rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 4px;
     border: 1px solid $border;
     background: var(--p-content-background, #fff);
-    border-top: 3px solid var(--tone, var(--p-primary-color));
 
     &__label {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       color: $muted;
     }
 
     &__value {
-      font-size: 1.6rem;
-      font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -0.02em;
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.2;
     }
 
     &__sub {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: $muted;
     }
 
-    &[data-tone='green'] { --tone: #16a34a; }
-    &[data-tone='amber'] { --tone: #d97706; }
-    &[data-tone='blue'] { --tone: #2563eb; }
-    &[data-tone='red'] { --tone: #dc2626; }
-    &[data-tone='indigo'] { --tone: #6366f1; }
-    &[data-tone='violet'] { --tone: #7c3aed; }
-    &[data-tone='teal'] { --tone: #0891b2; }
-    &[data-tone='slate'] { --tone: #64748b; }
+    &[data-tone='red'] .rp-tile__value { color: #b91c1c; }
+    &[data-tone='green'] .rp-tile__value { color: #15803d; }
   }
 
   .rp-delta {
@@ -60,19 +57,17 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
     align-items: center;
     gap: 0.25rem;
     width: fit-content;
-    padding: 0 0.45rem;
     font-size: 0.74rem;
     font-weight: 700;
-    border-radius: 999px;
 
-    &--up { color: #16a34a; background: color-mix(in srgb, #22c55e 14%, transparent); }
-    &--down { color: #dc2626; background: color-mix(in srgb, #ef4444 12%, transparent); }
-    &--flat { color: $muted; background: $soft; }
+    &--up { color: #15803d; }
+    &--down { color: #b91c1c; }
+    &--flat { color: $muted; }
   }
 
   .rp-panel {
-    margin-bottom: 1rem;
-    border-radius: 16px;
+    margin-bottom: 0.9rem;
+    border-radius: 4px;
     border: 1px solid $border;
     background: var(--p-content-background, #fff);
     overflow: hidden;
@@ -82,11 +77,13 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
       flex-wrap: wrap;
       align-items: center;
       gap: 0.6rem;
-      padding: 0.85rem 1rem 0;
+      padding: 0.5rem 0.8rem;
+      border-bottom: 1px solid $border;
+      background: $soft;
 
       h2 {
         margin: 0;
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-weight: 700;
       }
 
@@ -100,19 +97,44 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
     }
 
     &__body {
-      padding: 0.6rem 1rem 1rem;
+      padding: 0.6rem 0.8rem 0.8rem;
+    }
+  }
+
+  // Ruled, compact tables with a shaded header and striped rows.
+  :host ::ng-deep .p-datatable {
+    .p-datatable-table {
+      border-collapse: collapse;
+    }
+
+    .p-datatable-thead > tr > th {
+      padding: 0.4rem 0.6rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: $soft;
+      border: 1px solid $border;
+    }
+
+    .p-datatable-tbody > tr > td {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.85rem;
+      border: 1px solid $border;
+    }
+
+    .p-datatable-tbody > tr:nth-child(even) > td {
+      background: color-mix(in srgb, $soft 55%, transparent);
     }
   }
 
   .rp-chart {
     position: relative;
-    height: 17rem;
+    height: 15rem;
   }
 
   .rp-grid-2 {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 1rem;
+    gap: 0.9rem;
 
     @media (max-width: 900px) {
       grid-template-columns: minmax(0, 1fr);
@@ -130,7 +152,7 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
 
   .rp-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     white-space: nowrap;
   }
 
@@ -151,25 +173,25 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
 
   .rp-chip {
     display: inline-block;
-    padding: 0.08rem 0.55rem;
+    padding: 0 0.4rem;
     font-size: 0.74rem;
     font-weight: 700;
     white-space: nowrap;
-    border-radius: 999px;
-    color: var(--tone, #64748b);
-    background: color-mix(in srgb, var(--tone, #64748b) 13%, transparent);
+    border-radius: 3px;
+    border: 1px solid currentColor;
+    color: var(--tone, #475569);
 
-    &[data-tone='green'] { --tone: #16a34a; }
-    &[data-tone='amber'] { --tone: #d97706; }
-    &[data-tone='red'] { --tone: #dc2626; }
-    &[data-tone='blue'] { --tone: #2563eb; }
-    &[data-tone='violet'] { --tone: #7c3aed; }
+    &[data-tone='green'] { --tone: #15803d; }
+    &[data-tone='amber'] { --tone: #b45309; }
+    &[data-tone='red'] { --tone: #b91c1c; }
+    &[data-tone='blue'] { --tone: #1d4ed8; }
+    &[data-tone='violet'] { --tone: #6d28d9; }
   }
 
   .rp-bars {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: 0.4rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -179,7 +201,7 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
       grid-template-columns: minmax(5rem, 9rem) 1fr auto;
       align-items: center;
       gap: 0.6rem;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
 
     &__name {
@@ -189,26 +211,26 @@ $soft: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
     }
 
     &__track {
-      height: 0.55rem;
-      border-radius: 999px;
+      height: 0.5rem;
+      border-radius: 2px;
       background: $soft;
       overflow: hidden;
 
       i {
         display: block;
         height: 100%;
-        border-radius: 999px;
-        background: #6366f1;
+        background: #475569;
       }
     }
   }
 
   .rp-note {
-    margin: 0.6rem 1rem 0.2rem;
-    padding: 0.45rem 0.7rem;
+    margin: 0.5rem 0.8rem 0;
+    padding: 0.4rem 0.6rem;
     font-size: 0.8rem;
-    border-radius: 10px;
-    color: var(--p-orange-700, #c2410c);
-    background: color-mix(in srgb, var(--p-orange-500, #f59e0b) 11%, transparent);
+    border-radius: 3px;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    background: #fffbeb;
   }
 }

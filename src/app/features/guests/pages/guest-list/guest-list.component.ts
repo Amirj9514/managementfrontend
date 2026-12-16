@@ -68,6 +68,7 @@ export class GuestListComponent {
     this.i18n.currentLang();
     return [
       { label: this.i18n.t('guests.filter.active'), value: 'active' },
+      { label: this.i18n.t('guests.filter.staying'), value: 'staying' },
       { label: this.i18n.t('guests.filter.inactive'), value: 'inactive' },
       { label: this.i18n.t('guests.filter.all'), value: 'all' },
     ];

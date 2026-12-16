@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { OverdueComponent } from '../../../../shared/overdue/overdue.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -10,7 +11,6 @@ import { Paginator, type PaginatorState } from 'primeng/paginator';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
-import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
 import { Toolbar } from 'primeng/toolbar';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -49,6 +49,7 @@ const TAB_STATUS: Record<BoardTab, string> = {
 @Component({
   selector: 'app-checkout-board',
   imports: [
+    OverdueComponent,
     DatePipe,
     FormsModule,
     TableModule,
@@ -58,7 +59,6 @@ const TAB_STATUS: Record<BoardTab, string> = {
     Select,
     SelectButton,
     InputText,
-    Tag,
     Paginator,
     PageHeaderComponent,
     EmptyStateComponent,

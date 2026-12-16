@@ -89,7 +89,7 @@
         </tr>
       </ng-template>
       <ng-template #body let-row>
-        <tr>
+        <tr [class.row-overdue]="isOverdue(row)">
           <td class="font-semibold">{{ row.bookingNumber ?? '—' }}</td>
           <td>
             <div class="flex flex-column">
@@ -106,11 +106,17 @@
                 {{ (row.unitType === 'public_hall' ? 'common.hall' : 'common.room') | translate }}
               </small>
               <app-stay-pills [family]="row.isFamily" [partial]="row.shared" />
+              @if (row.vehicleNumbers?.length) {
+                <small class="board-vehicles"><i class="pi pi-car"></i> {{ row.vehicleNumbers!.join(', ') }}</small>
+              }
             </div>
           </td>
           <td>
             <div class="flex flex-column">
-              <span>{{ row.checkInDate | date: 'd MMM' }} → {{ row.expectedCheckOut | date: 'd MMM y' }}</span>
+              <span>{{ row.checkInDate | date: 'd MMM' }} → <span [class.due-late]="isOverdue(row)">{{ row.expectedCheckOut | date: 'd MMM y' }}</span></span>
+              @if (isOverdue(row)) {
+                <small class="due-late">{{ 'checkout.wasDueShort' | translate: { date: (row.expectedCheckOut | date: 'EEE d MMM, h:mm a') ?? '' } }}</small>
+              }
               @if (row.status === 'checked_in' && row.actualCheckIn) {
                 <small class="text-color-secondary">{{ 'status.checkedIn' | translate }} {{ row.actualCheckIn | date: 'd MMM, h:mm a' }}</small>
               }
@@ -122,9 +128,7 @@
           <td>
             <div class="flex align-items-center gap-2">
               <app-status-badge [status]="row.status" [severityMap]="statusSeverityMap" />
-              @if (isOverdue(row)) {
-                <p-tag [value]="'checkout.overdue' | translate" severity="danger" [rounded]="true" />
-              }
+              <app-overdue [status]="row.status" [due]="row.expectedCheckOut" />
             </div>
           </td>
           <td class="actions-col">

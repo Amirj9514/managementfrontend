@@ -88,7 +88,7 @@
       <section class="dash-card">
         <header class="dash-card__head">
           <h2>{{ 'dashboard.week' | translate }}</h2>
-          <a routerLink="/reports" [queryParams]="{ tab: 'summary', preset: '7d' }" class="dash-link">{{ 'dashboard.details' | translate }}</a>
+          <a routerLink="/reports/summary" [queryParams]="{ preset: '7d' }" class="dash-link">{{ 'dashboard.details' | translate }}</a>
         </header>
         <div class="chart-wrap"><p-chart type="bar" [data]="weekChart()" [options]="chartOptions" /></div>
       </section>

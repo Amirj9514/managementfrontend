@@ -48,6 +48,28 @@
                 <span class="guest-detail-card__label">{{ 'common.cnic' | translate }}</span>
                 <span class="guest-detail-card__value">{{ g.cnic ?? '—' }}</span>
               </div>
+              <div class="guest-detail-card__row">
+                <span class="guest-detail-card__label">{{ 'guests.form.fatherName' | translate }}</span>
+                <span class="guest-detail-card__value">{{ g.fatherName || '—' }}</span>
+              </div>
+              <div class="guest-detail-card__row">
+                <span class="guest-detail-card__label">{{ 'common.city' | translate }}</span>
+                <span class="guest-detail-card__value">{{ g.city || '—' }}</span>
+              </div>
+              <div class="guest-detail-card__row">
+                <span class="guest-detail-card__label">{{ 'common.state' | translate }}</span>
+                <span class="guest-detail-card__value">{{ g.state || '—' }}</span>
+              </div>
+              <div class="guest-detail-card__row">
+                <span class="guest-detail-card__label">{{ 'common.country' | translate }}</span>
+                <span class="guest-detail-card__value">{{ g.country || '—' }}</span>
+              </div>
+              @if (g.country === 'Pakistan') {
+                <div class="guest-detail-card__row">
+                  <span class="guest-detail-card__label">{{ 'common.district' | translate }}</span>
+                  <span class="guest-detail-card__value">{{ g.district || '—' }}</span>
+                </div>
+              }
             </div>
           }
 
@@ -82,43 +104,27 @@
           } @else {
             <div class="companion-list">
               @for (c of companions(); track $index; let i = $index) {
-                <div class="companion-card">
-                  <div class="companion-card__header">
+                <div class="companion-card companion-card--compact">
+                  <div class="companion-card__row">
                     <span class="companion-card__badge">{{ i + 1 }}</span>
-                    <span class="companion-card__title">{{ 'bookings.companionN' | translate: { n: i + 1 } }}</span>
+                    <input pInputText class="companion-card__name" [id]="'w-c-name-' + i" type="text" maxlength="120" [ngModel]="c.fullName"
+                      (ngModelChange)="updateCompanion(i, { fullName: $event })" [placeholder]="('common.fullName' | translate) + ' *'"
+                      [attr.aria-label]="'common.fullName' | translate" [class.ng-invalid]="companionNameMissing(i)" [class.ng-dirty]="companionNameMissing(i)" />
                     <button type="button" class="doc-chip__action doc-chip__action--remove" [title]="'common.remove' | translate"
                       [attr.aria-label]="'common.remove' | translate" (click)="removeCompanion(i)">
                       <i class="pi pi-times"></i>
                     </button>
                   </div>
-                  <div class="companion-card__grid">
-                    <div class="field">
-                      <label [for]="'w-c-name-' + i">{{ 'common.fullName' | translate }} *</label>
-                      <input pInputText [id]="'w-c-name-' + i" type="text" maxlength="120" [ngModel]="c.fullName"
-                        (ngModelChange)="updateCompanion(i, { fullName: $event })" />
-                      @if (companionNameMissing(i)) {
-                        <small class="app-field-error">{{ 'validation.required' | translate: { label: ('common.fullName' | translate) } }}</small>
-                      }
-                    </div>
-                    <div class="field">
-                      <label [for]="'w-c-rel-' + i">{{ 'bookings.relationWithPrimary' | translate }}</label>
-                      <p-select [inputId]="'w-c-rel-' + i" [options]="relationOptions()" optionLabel="label" optionValue="value"
-                        [ngModel]="c.relation" (ngModelChange)="updateCompanion(i, { relation: $event })"
-                        [placeholder]="'bookings.selectRelation' | translate" [showClear]="true" appendTo="body" />
-                    </div>
-                    <div class="field">
-                      <label>{{ 'bookings.idDocument' | translate }}</label>
-                      <p-selectbutton [options]="idTypeOptions()" optionLabel="label" optionValue="value" [ngModel]="c.idType"
-                        (ngModelChange)="onCompanionIdTypeChange(i, $event)" [allowEmpty]="false" size="small" />
-                    </div>
-                    <div class="field">
-                      <label [for]="'w-c-id-' + i">
-                        {{ (c.idType === 'passport' ? 'bookings.passportNumber' : 'bookings.cnicNumber') | translate }}
-                      </label>
-                      <input pInputText [id]="'w-c-id-' + i" type="text" maxlength="40" [ngModel]="c.idNumber"
-                        (ngModelChange)="updateCompanion(i, { idNumber: $event })"
-                        [placeholder]="c.idType === 'passport' ? 'AB1234567' : '35202-1234567-1'" />
-                    </div>
+                  <div class="companion-card__row companion-card__row--details">
+                    <p-select [inputId]="'w-c-rel-' + i" [options]="relationOptions()" optionLabel="label" optionValue="value"
+                      [ngModel]="c.relation" (ngModelChange)="updateCompanion(i, { relation: $event })"
+                      [placeholder]="'bookings.relationWithPrimary' | translate" [showClear]="true" appendTo="body" size="small" />
+                    <p-select [inputId]="'w-c-idtype-' + i" [options]="idTypeOptions()" optionLabel="label" optionValue="value" [ngModel]="c.idType"
+                      (ngModelChange)="onCompanionIdTypeChange(i, $event)" appendTo="body" size="small" />
+                    <input pInputText [id]="'w-c-id-' + i" type="text" maxlength="40" [ngModel]="c.idNumber"
+                      (ngModelChange)="updateCompanion(i, { idNumber: $event })"
+                      [attr.aria-label]="(c.idType === 'passport' ? 'bookings.passportNumber' : 'bookings.cnicNumber') | translate"
+                      [placeholder]="c.idType === 'passport' ? 'AB1234567' : '35202-1234567-1'" />
                   </div>
                 </div>
               }
@@ -127,65 +133,78 @@
         </section>
       </div>
 
-      <section class="wizard-section step1-grid--secondary">
-        <header class="wizard-section__header">
-          <span class="wizard-section__icon"><i class="pi pi-id-card"></i></span>
-          <div>
-            <h3 class="wizard-section__title">{{ 'bookings.category.title' | translate }}</h3>
-            <p class="wizard-section__subtitle">{{ 'bookings.category.subtitle' | translate }}</p>
-          </div>
-        </header>
-        <p-selectbutton [options]="guestCategoryOptions()" optionLabel="label" optionValue="value" [ngModel]="guestCategory()"
-          (ngModelChange)="onGuestCategoryChange($event)" [allowEmpty]="false" />
-        @if (isWaqf()) {
-          <div class="field mt-3">
-            <label for="w-hadeeqa">{{ 'bookings.hadeeqaNumber' | translate }} *</label>
-            <span class="input-with-icon">
-              <i class="pi pi-hashtag"></i>
-              <input pInputText id="w-hadeeqa" type="text" maxlength="40" [ngModel]="hadeeqaNumber()"
-                (ngModelChange)="hadeeqaNumber.set($event)" [placeholder]="'bookings.hadeeqaPlaceholder' | translate" />
-            </span>
-          </div>
-        }
-      </section>
-
-      @if (!isWaqf()) {
-      <section class="wizard-section step1-grid--secondary">
-        <header class="wizard-section__header">
-          <span class="wizard-section__icon"><i class="pi pi-paperclip"></i></span>
-          <div>
-            <h3 class="wizard-section__title">{{ 'bookings.docsSectionTitle' | translate }}</h3>
-            <p class="wizard-section__subtitle">{{ 'bookings.docsSectionSubtitle' | translate }}</p>
-          </div>
-        </header>
-
-        <div class="docs-layout">
-          <label class="doc-dropzone" for="w-docs">
-            <i class="pi pi-cloud-upload doc-dropzone__icon"></i>
-            <span class="doc-dropzone__title">{{ 'bookings.dropFilesHere' | translate }}</span>
-            <span class="doc-dropzone__hint">{{ 'bookings.fileTypesHint' | translate }}</span>
-            <input #docInput id="w-docs" type="file" multiple [accept]="documentAccept" class="doc-dropzone__input"
-              (change)="onPendingFilesPicked(docInput)" />
-          </label>
-
-          @if (pendingDocuments().length > 0) {
-            <ul class="pending-docs">
-              @for (file of pendingDocuments(); track $index) {
-                <li class="pending-docs__item">
-                  <i class="pending-docs__icon" [class]="documentIcon(file.type)"></i>
-                  <span class="pending-docs__name" [title]="file.name">{{ file.name }}</span>
-                  <span class="pending-docs__size">{{ formatDocumentSize(file.size) }}</span>
-                  <button type="button" class="doc-chip__action doc-chip__action--remove" [title]="'common.remove' | translate"
-                    [attr.aria-label]="'common.remove' | translate" (click)="removePendingDocument($index)">
-                    <i class="pi pi-times"></i>
-                  </button>
-                </li>
-              }
-            </ul>
+      <div class="step1-grid step1-grid--tight">
+        <div class="step1-stack">
+          <section class="wizard-section wizard-section--compact">
+                  <header class="wizard-section__header">
+                    <span class="wizard-section__icon"><i class="pi pi-id-card"></i></span>
+                    <div>
+                      <h3 class="wizard-section__title">{{ 'bookings.category.title' | translate }}</h3>
+                      <p class="wizard-section__subtitle">{{ 'bookings.category.subtitle' | translate }}</p>
+                    </div>
+                  </header>
+                  <p-selectbutton [options]="guestCategoryOptions()" optionLabel="label" optionValue="value" [ngModel]="guestCategory()"
+                    (ngModelChange)="onGuestCategoryChange($event)" [allowEmpty]="false" />
+                  @if (isWaqf()) {
+                    <div class="field mt-3">
+                      <label for="w-hadeeqa">{{ 'bookings.hadeeqaNumber' | translate }} *</label>
+                      <span class="input-with-icon">
+                        <i class="pi pi-hashtag"></i>
+                        <input pInputText id="w-hadeeqa" type="text" maxlength="40" [ngModel]="hadeeqaNumber()"
+                          (ngModelChange)="hadeeqaNumber.set($event)" [placeholder]="'bookings.hadeeqaPlaceholder' | translate" />
+                      </span>
+                    </div>
+                  }
+                </section>
+          @if (!isWaqf()) {
+            <section class="wizard-section wizard-section--compact">
+                    <header class="wizard-section__header">
+                      <span class="wizard-section__icon"><i class="pi pi-paperclip"></i></span>
+                      <div>
+                        <h3 class="wizard-section__title">{{ 'bookings.docsSectionTitle' | translate }}</h3>
+                        <p class="wizard-section__subtitle">{{ 'bookings.docsSectionSubtitle' | translate }}</p>
+                      </div>
+                    </header>
+            
+                    <div class="docs-layout">
+                      <label class="doc-dropzone" for="w-docs">
+                        <i class="pi pi-cloud-upload doc-dropzone__icon"></i>
+                        <span class="doc-dropzone__title">{{ 'bookings.dropFilesHere' | translate }}</span>
+                        <span class="doc-dropzone__hint">{{ 'bookings.fileTypesHint' | translate }}</span>
+                        <input #docInput id="w-docs" type="file" multiple [accept]="documentAccept" class="doc-dropzone__input"
+                          (change)="onPendingFilesPicked(docInput)" />
+                      </label>
+            
+                      @if (pendingDocuments().length > 0) {
+                        <ul class="pending-docs">
+                          @for (file of pendingDocuments(); track $index) {
+                            <li class="pending-docs__item">
+                              <i class="pending-docs__icon" [class]="documentIcon(file.type)"></i>
+                              <span class="pending-docs__name" [title]="file.name">{{ file.name }}</span>
+                              <span class="pending-docs__size">{{ formatDocumentSize(file.size) }}</span>
+                              <button type="button" class="doc-chip__action doc-chip__action--remove" [title]="'common.remove' | translate"
+                                [attr.aria-label]="'common.remove' | translate" (click)="removePendingDocument($index)">
+                                <i class="pi pi-times"></i>
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  </section>
           }
         </div>
-      </section>
-      }
+        <section class="wizard-section wizard-section--compact">
+                <header class="wizard-section__header">
+                  <span class="wizard-section__icon"><i class="pi pi-car"></i></span>
+                  <div>
+                    <h3 class="wizard-section__title">{{ 'vehicle.sectionTitle' | translate }}</h3>
+                    <p class="wizard-section__subtitle">{{ 'vehicle.sectionSubtitle' | translate }}</p>
+                  </div>
+                </header>
+                <app-vehicle-editor [(vehicles)]="vehicles" [showErrors]="vehicleErrors()" />
+              </section>
+      </div>
 
       @if (guestStepMissing().length > 0) {
         <small class="app-field-error step1-hint">{{ 'bookings.stillNeeded' | translate: { items: guestStepMissing().join(', ') } }}</small>

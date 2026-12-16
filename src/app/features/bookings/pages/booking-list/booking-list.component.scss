@@ -280,3 +280,10 @@ div.checkin-card {
 .row-action {
   display: inline-block;
 }
+
+tr.row-overdue > td:first-child {
+  box-shadow: inset 4px 0 0 #dc2626;
+}
+.checkin-card--checked_in:has(app-overdue .od-badge) {
+  border-color: #fca5a5;
+}

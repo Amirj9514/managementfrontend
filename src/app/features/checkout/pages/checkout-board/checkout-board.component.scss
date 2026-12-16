@@ -6,3 +6,22 @@
   width: 14rem;
   text-align: end;
 }
+
+// Overdue stays: red marker on the row, due date in red.
+tr.row-overdue > td:first-child {
+  box-shadow: inset 4px 0 0 #dc2626;
+}
+tr.row-overdue > td {
+  background: color-mix(in srgb, #dc2626 4%, transparent);
+}
+.due-late {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.board-vehicles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--p-text-muted-color, #64748b);
+}

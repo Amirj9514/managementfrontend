@@ -1,0 +1,86 @@
+@if (vehicles().length === 0) {
+  <p class="ve-empty"><i class="pi pi-info-circle"></i> {{ 'vehicle.empty' | translate }}</p>
+}
+
+@for (v of vehicles(); track $index; let i = $index) {
+  <div class="ve-card">
+    <div class="ve-card__head">
+      <span class="ve-card__badge">{{ i + 1 }}</span>
+      <strong>{{ 'vehicle.title' | translate: { n: i + 1 } }}</strong>
+      <button type="button" class="ve-card__remove" [attr.aria-label]="'common.remove' | translate" [title]="'common.remove' | translate" (click)="remove(i)">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+
+    <div class="ve-grid">
+      <div class="ve-field">
+        <label [for]="'v-type-' + i">{{ 'vehicle.typeLabel' | translate }}</label>
+        <p-select [inputId]="'v-type-' + i" [options]="typeOptions()" optionLabel="label" optionValue="value" [ngModel]="v.type"
+          (ngModelChange)="patch(i, { type: $event })" appendTo="body" styleClass="w-full" />
+      </div>
+      <div class="ve-field">
+        <label [for]="'v-num-' + i">{{ 'vehicle.number' | translate }} <span class="ve-req">*</span></label>
+        <input pInputText [id]="'v-num-' + i" type="text" maxlength="30" autocomplete="off" placeholder="LEA-1234" [ngModel]="v.number"
+          (ngModelChange)="patch(i, { number: $event })" [class.ng-invalid]="numberMissing(v)" [class.ng-dirty]="numberMissing(v)" />
+        @if (numberMissing(v)) {
+          <small class="ve-error">{{ 'vehicle.numberRequired' | translate }}</small>
+        }
+      </div>
+      <div class="ve-field">
+        <label [for]="'v-color-' + i">{{ 'vehicle.color' | translate }}</label>
+        <input pInputText [id]="'v-color-' + i" type="text" maxlength="40" autocomplete="off" [ngModel]="v.color ?? ''" (ngModelChange)="patch(i, { color: $event })" />
+      </div>
+      <div class="ve-field">
+        <label [for]="'v-model-' + i">{{ 'vehicle.makeModel' | translate }}</label>
+        <input pInputText [id]="'v-model-' + i" type="text" maxlength="80" autocomplete="off" [placeholder]="'vehicle.makeModelHint' | translate" [ngModel]="v.makeModel ?? ''" (ngModelChange)="patch(i, { makeModel: $event })" />
+      </div>
+      <div class="ve-field">
+        <label [for]="'v-park-' + i">{{ 'vehicle.parkingSpot' | translate }}</label>
+        <input pInputText [id]="'v-park-' + i" type="text" maxlength="40" autocomplete="off" [ngModel]="v.parkingSpot ?? ''" (ngModelChange)="patch(i, { parkingSpot: $event })" />
+      </div>
+    </div>
+
+    <label class="ve-switch">
+      <p-toggleswitch [ngModel]="v.hasDriver" (ngModelChange)="patch(i, { hasDriver: $event })" />
+      <span><strong>{{ 'vehicle.hasDriver' | translate }}</strong><small>{{ 'vehicle.hasDriverHint' | translate }}</small></span>
+    </label>
+
+    @if (v.hasDriver) {
+      <div class="ve-driver">
+        <div class="ve-grid">
+          <div class="ve-field">
+            <label [for]="'v-dname-' + i">{{ 'vehicle.driverName' | translate }}</label>
+            <input pInputText [id]="'v-dname-' + i" type="text" maxlength="120" autocomplete="off" [ngModel]="v.driverName ?? ''" (ngModelChange)="patch(i, { driverName: $event })" />
+          </div>
+          <div class="ve-field">
+            <label [for]="'v-dcnic-' + i">{{ 'vehicle.driverCnic' | translate }}</label>
+            <input pInputText [id]="'v-dcnic-' + i" type="text" maxlength="40" autocomplete="off" placeholder="35202-1234567-1" [ngModel]="v.driverCnic ?? ''" (ngModelChange)="patch(i, { driverCnic: $event })" />
+          </div>
+          <div class="ve-field">
+            <label [for]="'v-dphone-' + i">{{ 'vehicle.driverPhone' | translate }}</label>
+            <input pInputText [id]="'v-dphone-' + i" type="tel" maxlength="40" autocomplete="off" placeholder="0300 1234567" [ngModel]="v.driverPhone ?? ''" (ngModelChange)="patch(i, { driverPhone: $event })" />
+          </div>
+        </div>
+
+        <label class="ve-switch">
+          <p-toggleswitch [ngModel]="v.driverStaying" (ngModelChange)="patch(i, { driverStaying: $event })" />
+          <span><strong>{{ 'vehicle.driverStaying' | translate }}</strong><small>{{ 'vehicle.driverStayingHint' | translate }}</small></span>
+        </label>
+
+        @if (v.driverStaying) {
+          <div class="ve-field">
+            <label [for]="'v-droom-' + i">{{ 'vehicle.driverRoom' | translate }}</label>
+            <input pInputText [id]="'v-droom-' + i" type="text" maxlength="60" autocomplete="off" [placeholder]="'vehicle.driverRoomHint' | translate" [ngModel]="v.driverRoom ?? ''" (ngModelChange)="patch(i, { driverRoom: $event })" />
+          </div>
+        }
+      </div>
+    }
+
+    <div class="ve-field">
+      <label [for]="'v-notes-' + i">{{ 'vehicle.notes' | translate }}</label>
+      <input pInputText [id]="'v-notes-' + i" type="text" maxlength="300" autocomplete="off" [ngModel]="v.notes ?? ''" (ngModelChange)="patch(i, { notes: $event })" />
+    </div>
+  </div>
+}
+
+<p-button type="button" icon="pi pi-plus" [label]="'vehicle.add' | translate" [outlined]="true" size="small" (onClick)="add()" />

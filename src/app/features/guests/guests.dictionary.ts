@@ -5,8 +5,9 @@ import type { DictionaryEntry } from '../../core/i18n/translation.service';
  *  wherever they already cover a word; only genuinely guests-specific strings live here. */
 export const GUESTS_DICTIONARY: Record<string, DictionaryEntry> = {
   'guests.subtitle': { en: 'Everyone who has stayed with you — find a guest by name, phone or CNIC, and keep their details up to date.', ur: 'جو بھی آپ کے ہاں ٹھہرا ہے — نام، فون یا شناختی کارڈ سے مہمان تلاش کریں اور ان کی تفصیلات اپ ڈیٹ رکھیں۔' },
-  'guests.searchPlaceholder': { en: 'Search by name, email, phone or CNIC', ur: 'نام، ای میل، فون یا شناختی کارڈ سے تلاش کریں' },
+  'guests.searchPlaceholder': { en: 'Search any detail — name, father, phone, CNIC, city, district, address…', ur: 'کوئی بھی تفصیل تلاش کریں — نام، والد، فون، شناختی کارڈ، شہر، ضلع، پتہ…' },
   'guests.filter.active': { en: 'Active', ur: 'فعال' },
+  'guests.filter.staying': { en: 'Currently staying', ur: 'اس وقت قیام پذیر' },
   'guests.filter.inactive': { en: 'Inactive / deleted', ur: 'غیر فعال / حذف شدہ' },
   'guests.filter.all': { en: 'All', ur: 'تمام' },
   'guests.addGuest': { en: 'Add guest', ur: 'مہمان شامل کریں' },

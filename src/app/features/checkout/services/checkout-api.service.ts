@@ -15,6 +15,8 @@ export interface CheckoutUnitRow extends BookingUnitRow {
   unitCode: string | null;
   /** The booking is a family stay. */
   isFamily?: boolean;
+  /** Numbers of the vehicles recorded on the booking. */
+  vehicleNumbers?: string[];
 }
 
 export interface CheckoutUnitFilter {

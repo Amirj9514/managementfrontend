@@ -70,6 +70,12 @@ export class ReportOccupancyComponent {
     return pct >= 90 ? 'high' : pct >= 50 ? 'mid' : 'low';
   }
 
+  /** Everything this report shows: the daily table and the hall usage. */
+  export(): void {
+    this.exportOccupancy();
+    this.exportHalls();
+  }
+
   exportOccupancy(): void {
     const d = this.data();
     if (!d?.occupancy.length) return;

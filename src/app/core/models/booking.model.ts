@@ -67,6 +67,7 @@ export interface BookingRow {
   guestCategory?: BookingGuestCategory;
   hadeeqaNumber?: string;
   companions?: BookingCompanion[];
+  vehicles?: BookingVehicle[];
   documents?: BookingDocument[];
   createdByUserId?: string | null;
   updatedByUserId?: string | null;
@@ -84,6 +85,26 @@ export interface BookingRow {
 }
 
 export type BookingGuestCategory = 'common' | 'waqf';
+
+export type VehicleType = 'car' | 'jeep' | 'van' | 'bus' | 'bike' | 'rickshaw' | 'other';
+export const VEHICLE_TYPES: readonly VehicleType[] = ['car', 'jeep', 'van', 'bus', 'bike', 'rickshaw', 'other'];
+
+/** A vehicle the guest came with, plus its driver. Only `number` is required. */
+export interface BookingVehicle {
+  _id?: string;
+  type: VehicleType;
+  number: string;
+  color?: string;
+  makeModel?: string;
+  parkingSpot?: string;
+  hasDriver: boolean;
+  driverName?: string;
+  driverCnic?: string;
+  driverPhone?: string;
+  driverStaying: boolean;
+  driverRoom?: string;
+  notes?: string;
+}
 
 export type CompanionIdType = 'cnic' | 'passport';
 
@@ -113,6 +134,12 @@ export interface BookingGuestSummary {
   phone?: string | null;
   email?: string | null;
   cnic?: string | null;
+  fatherName?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  /** Pakistan only (zila). */
+  district?: string | null;
 }
 
 export interface BookingWithLines {
@@ -135,6 +162,16 @@ export interface BookingLineRequest {
   guestIds: string[];
 }
 
+/** Fields of a check-in that can be edited afterwards (needs bookings.edit). */
+export interface BookingUpdateRequest {
+  notes?: string;
+  referenceBy?: string;
+  guestCategory?: BookingGuestCategory;
+  hadeeqaNumber?: string;
+  companions?: BookingCompanion[];
+  vehicles?: BookingVehicle[];
+}
+
 export interface BookingCreateRequest {
   branchId: string;
   bookingType: BookingAccommodationType;
@@ -146,6 +183,7 @@ export interface BookingCreateRequest {
   notes?: string;
   referenceBy?: string;
   companions?: BookingCompanion[];
+  vehicles?: BookingVehicle[];
   /** A family stay. */
   isFamily?: boolean;
   guestCategory?: BookingGuestCategory;

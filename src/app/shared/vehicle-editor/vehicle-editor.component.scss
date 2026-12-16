@@ -1,0 +1,34 @@
+:host { display: block; }
+
+$border: var(--p-content-border-color, rgba(127, 127, 127, 0.3));
+$muted: var(--p-text-muted-color, #64748b);
+
+.ve-empty { margin: 0 0 0.75rem; color: $muted; font-size: 0.88rem; }
+
+.ve-card {
+  display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 0.8rem; padding: 0.9rem 1rem;
+  border: 1px solid $border; border-radius: 12px; background: var(--p-content-background, #fff);
+  &__head { display: flex; align-items: center; gap: 0.6rem; }
+  &__badge {
+    display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    font-size: 0.8rem; font-weight: 700; color: #fff; background: var(--p-primary-color, #0d9488);
+  }
+  &__remove {
+    margin-inline-start: auto; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 8px; background: transparent; color: $muted; cursor: pointer;
+    &:hover { background: rgba(220, 38, 38, 0.1); color: #dc2626; }
+  }
+}
+
+.ve-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem 0.9rem; @media (max-width: 560px) { grid-template-columns: 1fr; } }
+.ve-field { display: flex; flex-direction: column; gap: 0.3rem; label { font-size: 0.84rem; font-weight: 600; } input { width: 100%; } }
+.ve-req { color: #dc2626; }
+.ve-error { color: #dc2626; font-size: 0.78rem; }
+
+.ve-switch {
+  display: flex; align-items: center; gap: 0.7rem; cursor: pointer;
+  span { display: flex; flex-direction: column; strong { font-size: 0.88rem; } small { color: $muted; font-size: 0.78rem; } }
+}
+.ve-driver {
+  display: flex; flex-direction: column; gap: 0.8rem; padding: 0.8rem; border-radius: 10px; border: 1px dashed $border;
+  background: color-mix(in srgb, var(--p-primary-color, #0d9488) 4%, transparent);
+}
